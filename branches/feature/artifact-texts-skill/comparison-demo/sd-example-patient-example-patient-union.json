@@ -1,11 +1,11 @@
 {
   "resourceType" : "StructureDefinition",
-  "id" : "d7cec780-4064-48db-8be8-5a74f2824dfa-2",
-  "url" : "http://hl7.org/fhir/comparison/StructureDefinition/d7cec780-4064-48db-8be8-5a74f2824dfa-2",
+  "id" : "9cc7e7fb-d290-46c0-8fd5-f9d68ac1c6a9-2",
+  "url" : "http://hl7.org/fhir/comparison/StructureDefinition/9cc7e7fb-d290-46c0-8fd5-f9d68ac1c6a9-2",
   "name" : "UnionExamplePatientAndExamplePatient",
   "title" : "Union of Example Patient — template starter And Example Patient — template starter",
   "status" : "active",
-  "date" : "2026-12-08T13:15:17+00:00",
+  "date" : "2026-12-08T13:41:44+00:00",
   "jurisdiction" : [{
     "coding" : [{
       "system" : "urn:iso:std:iso:3166",
