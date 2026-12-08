@@ -82,6 +82,12 @@ The IG renders English by default and German as the translation
   * insert Translation(^description, de-DE, Immunhistochemie PD-L1: Expression von PD-L1 …)
   ```
   In a RuleSet argument, escape `,` as `\,` and `)` as `\)`. Do not escape `(`.
+- **The artifact list does not read the resource.** It renders
+  `ImplementationGuide.definition.resource.name/.description`, which SUSHI fills
+  with the English title and description. A translation on the resource reaches
+  the resource's own page but **not** the German artifact list. So every
+  translated description also gets a unit in the IG catalogue (next bullet),
+  with the English description as `msgid`.
 - **Titles of conformance resources and all ValueSet texts are not translated**
   by the publisher (recipe §4, verified on IG Publisher 2.3.0). Choose titles
   that work in English. Do not create `ValueSet-*.po` files, which are ignored.
@@ -99,8 +105,11 @@ The IG renders English by default and German as the translation
   msgstr "<German description>"
   ```
   One unit per distinct `msgid`. No double quotes inside the texts.
-  **Check the German rendering of the artifact list after the first build.**
-  The recipe verifies this catalogue only for page titles, IG title and publisher.
+  Verified in a module build (MTB, IG Publisher via the template's CI, 2026-12):
+  these units translate example titles and descriptions and profile
+  descriptions in the `/de/` artifact list. The translation extension on
+  `StructureDefinition.description` renders on the `/de/` profile page but
+  not in the list.
 
 ### 4. Part examples name their parent example
 
