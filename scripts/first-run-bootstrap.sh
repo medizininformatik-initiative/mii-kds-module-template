@@ -125,19 +125,25 @@ print_checklist() {
    Actions". Then set the repository variable PAGES_ACTIONS_ENABLED=true only
    once that is done (the publication workflow checks it).
 
-3. Terminology (optional): to build against the MII SU-TermServ, add the
+3. Delete merged branches automatically: Settings → General → Pull Requests →
+   "Automatically delete head branches". Branch previews on gh-pages are full
+   IGs, and cleanup-gh-pages.yml removes one only once its branch is gone;
+   without this, gh-pages grows past the 1 GB GitHub Pages limit and every
+   Pages build fails.
+
+4. Terminology (optional): to build against the MII SU-TermServ, add the
    repository secrets SU_TERMSERV_CLIENT_CERT / SU_TERMSERV_CLIENT_KEY /
    SU_TERMSERV_CLIENT_PASSWORD. Without them the build falls back to the
    public HL7 server https://tx.fhir.org (it does not hard-fail).
 
-4. Release announcements (optional): add ZULIP_API_KEY to announce your
+5. Release announcements (optional): add ZULIP_API_KEY to announce your
    module's CalVer releases to the MII Zulip.
 
-5. CI pipeline toggles are ON by default. To require CI as a merge gate, add the
+6. CI pipeline toggles are ON by default. To require CI as a merge gate, add the
    relevant checks (e.g. convention-check, the IG preview build) as required
    status checks under Settings → Branches once they have run once.
 
-6. Verify the branch model: `main` (stable, default) and `dev` (integration)
+7. Verify the branch model: `main` (stable, default) and `dev` (integration)
    both exist and are protected. Open your first change as a PR into `dev`.
 EOF
   if [ "$applied" = 1 ]; then

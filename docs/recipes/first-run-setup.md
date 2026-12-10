@@ -178,13 +178,23 @@ The bootstrap printed it; the essentials:
    setting and the variable — then nothing serves the preview. Formal
    publication requires the "GitHub Actions" pairing, so pick it if you intend
    to publish. See [workflows.md](../workflows.md).
-3. **Terminology (optional):** add `SU_TERMSERV_CLIENT_CERT` /
+3. **Delete merged branches automatically:** Settings → General → Pull
+   Requests → **"Automatically delete head branches"** (or
+   `gh api -X PATCH repos/<your-org>/<your-module-repo> -F delete_branch_on_merge=true`).
+   Every branch preview under `branches/<branch>/` on `gh-pages` is a full IG
+   (well over 100 MB), and `cleanup-gh-pages.yml` removes a preview only once
+   its branch is gone. Without this setting merged branches stay, and
+   `gh-pages` grows past the 1 GB GitHub Pages limit — from then on every
+   Pages build fails and the site stays on an old state. Released versions are
+   not affected: `go-publish.yml` publishes them at the root and under version
+   paths, not as branch previews.
+4. **Terminology (optional):** add `SU_TERMSERV_CLIENT_CERT` /
    `SU_TERMSERV_CLIENT_KEY` / `SU_TERMSERV_CLIENT_PASSWORD` to build against
    the MII SU-TermServ; without them the build falls back to the public HL7
    server and does not fail.
-4. **Release announcements (optional):** add `ZULIP_API_KEY` to announce your
+5. **Release announcements (optional):** add `ZULIP_API_KEY` to announce your
    module's CalVer releases to the MII Zulip.
-5. **Vendored IG template (while the template repos have not moved):** set the
+6. **Vendored IG template (while the template repos have not moved):** set the
    repository variable `IG_TEMPLATE_REPO_URL` to the clone URL of
    `ig-template-mii-kds`, so `sync-ig-template.yml` keeps your `ig-template/`
    mirror — the offline/reproducibility fallback behind the URL default in
@@ -205,7 +215,7 @@ The bootstrap printed it; the essentials:
    live in the target organisation, or delete the whole workflow once `ig.ini`
    uses the published template package
    ([switch-template-to-published.md](switch-template-to-published.md)).
-6. **Decide the optional (0..1) menu pages** (can wait, but not past the first
+7. **Decide the optional (0..1) menu pages** (can wait, but not past the first
    release): the scaffold ships seven pages the MII menu structure marks
    optional, each carrying a visible banner. Keep or remove each one per
    [optional-pages.md](../optional-pages.md); the convention check lists the
