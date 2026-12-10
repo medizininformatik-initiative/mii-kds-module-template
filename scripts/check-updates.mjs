@@ -28,6 +28,7 @@
 import { readFileSync, readdirSync, existsSync, appendFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { readSushiDependencies } from "./sushi-dependencies.mjs";
 
 // ---------------------------------------------------------------------------
 // Pure functions (unit-tested in check-updates.test.mjs — keep them offline)
@@ -95,23 +96,22 @@ export function parseWorkflowEnvPin(yamlText, key) {
 
 /**
  * Parse the `dependencies:` block of a sushi-config.yaml into { id: version }.
- * Taken over from the MII KDS sample IG's scripts/check-updates.py: only pinned
- * (version starts with a digit), non-commented entries count; the block ends
- * at the first non-indented line.
+ * Only pinned entries count (the version starts with a digit); floating labels
+ * such as `current` are left out. Every form SUSHI accepts is read, the long
+ * one included (#95):
+ *
+ *   de.basisprofil.r4: 1.5.4
+ *   de.ihe-d.terminology:
+ *     version: 3.0.1
+ *     uri: http://fhir.de/packages/de.ihe-d.terminology/ImplementationGuide/de.ihe-d.terminology
+ *
+ * The block itself is read by scripts/sushi-dependencies.mjs, shared with
+ * convention-check.mjs.
  */
 export function parseSushiDependencies(yamlText) {
   const deps = {};
-  let inBlock = false;
-  for (const line of yamlText.split("\n")) {
-    if (/^dependencies:/.test(line)) {
-      inBlock = true;
-      continue;
-    }
-    if (!inBlock) continue;
-    if (/^\S/.test(line)) break; // end of the dependencies block
-    if (line.trimStart().startsWith("#")) continue;
-    const m = line.match(/^\s+([a-z0-9.\-]+):\s*([0-9][^\s#]*)/);
-    if (m) deps[m[1]] = m[2];
+  for (const { name, version } of readSushiDependencies(yamlText)) {
+    if (/^[0-9]/.test(version)) deps[name] = version;
   }
   return deps;
 }
