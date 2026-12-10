@@ -29,7 +29,7 @@ This fragment is available on       <a href="en/ImplementationGuide-mii-ig-templ
         <li>
 This material derives from the HL7 Terminology (THO). THO is copyright &copy;1989+ Health Level Seven International and is made available under the CC0 designation. For more licensing information see:           <a href="https://terminology.hl7.org/license.html">https://terminology.hl7.org/license.html</a>
           <div id="ipp_1" data-fhir="generated">
-             <button onClick="var t = document.getElementById('ipp_1'); var s = document.getElementById('ipp2_1'); if (s.innerHTML != '') { t.innerHTML = s.innerHTML; s.innerHTML = ''; var a = t.querySelector('a, button'); if (a) a.focus(); }" style="cursor: pointer; border: 1px grey solid; background-color: #fcdcb3; padding: 0 3px; margin: 0; color: black; font: inherit" type="button">Show Usage</button>
+             <button data-fhir-target="ipp_1" data-fhir-action="show-usage" data-fhir-source="ipp2_1" style="cursor: pointer; border: 1px grey solid; background-color: #fcdcb3; padding: 0 3px; margin: 0; color: black; font: inherit" type="button">Show Usage</button>
           </div>
           <div style="display: none" id="ipp2_1">
 
@@ -116,28 +116,6 @@ This material derives from the HL7 Terminology (THO). THO is copyright &copy;198
              
                 CC0
          (        <a href="searchform.html">src</a>
-)
-      </li>
-      <li>
-  // 7a324d67-6450-4668-9052-0c980e265b18
-if (typeof htColToggle === 'undefined') {
-  window.htColApply = function(k, show) {
-    document.querySelectorAll('[data-col="'+k+'"]').forEach(function(c) { c.style.display = show ? '' : 'none'; });
-    document.querySelectorAll('input[data-col-toggle="'+k+'"]').forEach(function(c) { c.checked = show; });
-  };
-  window.htColToggle = function(cb) {
-    var k = cb.getAttribute('data-col-toggle');
-    try { if (cb.checked) { localStorage.removeItem('ht-col-'+k); } else { localStorage.setItem('ht-col-'+k, 'false'); } } catch (e) { }
-    htColApply(k, cb.checked);
-  };
-}
-document.querySelectorAll('#ctexample-patientMo input[data-col-toggle]').forEach(function(cb) {
-  var k = cb.getAttribute('data-col-toggle');
-  var s = null;
-  try { s = localStorage.getItem('ht-col-'+k); } catch (e) { }
-  if (s === 'false') { htColApply(k, false); }
-});
- (        <a href="en/rendering-artifacts.html">src</a>
 )
       </li>
       <li>
@@ -365,7 +343,7 @@ behält).
 .  
           Package de.medizininformatikinitiative.kerndatensatz.template#2027.0.0-draft.1 basiert auf           <a style="color: var(--footer-hyperlink-text-color)" href="http://hl7.org/fhir/R4/">FHIR 4.0.1</a>
 .
-          Erstellt           <span title="Thu, Dec 10, 2026 11:00+0000">2026-12-10</span>
+          Erstellt           <span title="Thu, Dec 10, 2026 14:19+0000">2026-12-10</span>
 
                     <br/>
 
@@ -1016,7 +994,7 @@ NUM-DIZ.           <a href="https://www.netzwerk-universitaetsmedizin.de">NUM-DI
           <a href="de/rendering-artifacts.html">web</a>
         </td>
         <td>
-          <a href="https://{{GITHUB_ORG}}.github.io/{{REPO_NAME}}/{{CALVER_VERSION}}">https://{{GITHUB_ORG}}.github.io/{{REPO_NAME}}/{{CALVER_VERSION}}</a>
+          <a href="https://%7B%7BGITHUB_ORG%7D%7D.github.io/%7B%7BREPO_NAME%7D%7D/%7B%7BCALVER_VERSION%7D%7D">https://{{GITHUB_ORG}}.github.io/{{REPO_NAME}}/{{CALVER_VERSION}}</a>
         </td>
         <td>
           <b>Path</b>
@@ -1368,7 +1346,7 @@ page, if the module keeps it).
 .  
           Package de.medizininformatikinitiative.kerndatensatz.template#2027.0.0-draft.1 based on           <a style="color: var(--footer-hyperlink-text-color)" href="http://hl7.org/fhir/R4/">FHIR 4.0.1</a>
 .
-          Generated           <span title="Thu, Dec 10, 2026 11:00+0000">2026-12-10</span>
+          Generated           <span title="Thu, Dec 10, 2026 14:19+0000">2026-12-10</span>
 
                     <br/>
 
