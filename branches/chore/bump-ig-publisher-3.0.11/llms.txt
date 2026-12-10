@@ -1,0 +1,45 @@
+# de.medizininformatikinitiative.kerndatensatz.template#2027.0.0-draft.1: MII Implementation Guide Module Template(en)
+
+## Pages
+
+* [Home](en/index.md)
+* [Value Sets](en/value-sets.md)
+* [Metadata Overview](en/metadata.md)
+* [Operations](en/operations.md)
+* [Logical Models](en/logical-models.md)
+* [Search Parameters](en/search-parameters.md)
+* [Changelog](en/changes.md)
+* [Downloads](en/downloads.md)
+* [Extensions](en/extensions.md)
+* [Examples](en/examples.md)
+* [](en/validate.md)
+* [Code Systems](en/code-systems.md)
+* [Artifacts Summary](en/artifacts.md)
+* [Versioning](en/version-history.md)
+* [Guidance](en/guidance.md)
+* [Guidance for Implementers](en/implementer-guidance.md)
+* [Profiles](en/profiles.md)
+* [UML Diagrams](en/uml-diagrams.md)
+* [Rendering Artifacts (demo)](en/rendering-artifacts.md)
+* [Translation Information](en/translationinfo.md)
+* [Security and Privacy](en/security-and-privacy.md)
+* [Capability Statements](en/capability-statements.md)
+* [Guidance for Researchers](en/researcher-guidance.md)
+
+## Resources
+
+### Resource Profiles
+
+* [Example Patient — template starter](en/StructureDefinition-example-patient.md)
+
+### ImplementationGuides
+
+* [MII Implementation Guide Module Template](en/ImplementationGuide-mii-ig-template.md)
+
+### Parameters
+
+* [mii-param-template-manifest](en/Parameters-mii-param-template-manifest.md)
+
+### Examples
+
+* [ExamplePatientInstance (Patient)](en/Patient-ExamplePatientInstance.md)
