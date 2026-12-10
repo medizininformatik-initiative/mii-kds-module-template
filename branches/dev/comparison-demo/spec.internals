@@ -4,8 +4,8 @@
   "tool-version" : "6.0.0-snapshot1",
   "tool-build" : "3",
   "webUrl" : "https://www.medizininformatik-initiative.de/fhir/modul-template",
-  "date" : "2026-11-27",
-  "date-time" : "20261127015625+0000",
+  "date" : "2026-12-10",
+  "date-time" : "20261210110051+0000",
   "paths" : {
     "https://www.medizininformatik-initiative.de/fhir/modul-template/ImplementationGuide/mii-ig-template|2027.0.0-draft.1" : "index.html",
     "https://www.medizininformatik-initiative.de/fhir/modul-template/ImplementationGuide/mii-ig-template" : "index.html",
