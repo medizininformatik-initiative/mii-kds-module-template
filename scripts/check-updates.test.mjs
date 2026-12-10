@@ -120,6 +120,28 @@ test("parseSushiDependencies stops at the end of the block", () => {
   assert.equal("Home" in deps, false);
 });
 
+test("parseSushiDependencies reads SUSHI's long form (version + uri) (#95)", () => {
+  const yaml = `
+dependencies:
+  de.basisprofil.r4: 1.6.0
+  de.ihe-d.terminology:
+    version: 3.0.1
+    uri: http://fhir.de/packages/de.ihe-d.terminology/ImplementationGuide/de.ihe-d.terminology
+  some.floating.long:
+    version: current
+  hl7.fhir.uv.crmi: 2.0.0
+pages:
+  index.md: {}
+`;
+  // Before #95 the indented `version: 3.0.1` came back as a dependency
+  // called "version", and de.ihe-d.terminology was missing.
+  assert.deepEqual(parseSushiDependencies(yaml), {
+    "de.basisprofil.r4": "1.6.0",
+    "de.ihe-d.terminology": "3.0.1",
+    "hl7.fhir.uv.crmi": "2.0.0",
+  });
+});
+
 test("parseSushiDependencies handles text without a dependencies block", () => {
   assert.deepEqual(parseSushiDependencies("id: x\nname: y\n"), {});
 });

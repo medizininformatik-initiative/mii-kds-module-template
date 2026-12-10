@@ -35,6 +35,7 @@ list — not a glob, because this directory now holds unrelated helpers too.
 | `convention-check.mjs` | Asserts the MII metadata contract (id/canonical/name/packageId, pinned versions) and that OPTIONAL (0..1) menu pages are decided before a release (M9, `docs/optional-pages.md`) | `convention-check.yml` |
 | `language-model-check.sh` | Fails the build when prose contradicts the English-default / German-translation language model | `convention-check.yml` |
 | `check-updates.mjs` | Reports drift between the pinned toolchain and what upstream released | `dependency-check.yml` |
+| `sushi-dependencies.mjs` | The one reader of `sushi-config.yaml`'s `dependencies:` block, in every form SUSHI accepts (short, long with `version` + `uri`, inline map). Not run on its own | imported by `convention-check.mjs`, `check-updates.mjs` and, through it, `meta-pin-drift.mjs` |
 | `sync-ig-template.sh` | Re-vendors `ig-template/`, or fails on drift (`--check`) | `sync-ig-template.yml` |
 | `resolve-ig-template-source.sh` | Resolves which template repository the sync reads from, and whether it is reachable | `sync-ig-template.yml` (both jobs, before the sync step) |
 | `sync-scripts.sh` | Keeps a module's `scripts/` in step with this template: refreshes the propagated tooling from `mii-kds-module-template@main`, or fails on drift (`--check`); template-only tooling is excluded, module-local files are left alone, the source commit is recorded in `scripts/.template-sync`. No-op in this repository | `sync-scripts.yml` |
