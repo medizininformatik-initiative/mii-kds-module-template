@@ -285,6 +285,14 @@ The site **root** and every version-like path stay reserved for the gated
 `-go-publish` output, as always; `demo/` is not one of them, and this workflow
 writes nowhere else.
 
+A module whose root no publication workflow claims — one that releases through
+Simplifier and has no `go-publish.yml` — can render one branch's preview at the
+root instead: the caller passes `root-branch` (e.g. `master`) to `ci_build.yml`.
+That branch's output replaces the root but keeps `branches/`, `CNAME` and every
+directory with a `.branch-name` marker, and the root gets no marker, so
+`cleanup-gh-pages.yml` leaves it alone. Do not combine `root-branch` with
+`go-publish.yml`: both would write the root.
+
 ### Re-rendering a release by hand
 
 Dispatch `release-demo.yml` with the `tag` input — after a toolchain bump, or to

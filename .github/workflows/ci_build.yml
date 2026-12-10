@@ -3,7 +3,8 @@
 # Purpose:   The build that ig-publisher.yml runs, offered as a reusable workflow
 #            so a module keeps only a short caller pinned to a commit SHA of
 #            this repository instead of a copy that drifts. Same steps, same
-#            toolchain pins, same preview layout (gh-pages/branches/<branch>/).
+#            toolchain pins, same preview layout (gh-pages/branches/<branch>/;
+#            the root for the branch named in root-branch, if any).
 #
 # Callers:   a module's .github/workflows/ig-publisher.yml:
 #              on: push (all branches except main / gh-pages / fsh-generated) + workflow_dispatch
@@ -26,6 +27,12 @@
 #                           packages/ (e.g. medizininformatik-initiative/fhir-package-store,
 #                           cache-store: ISiK packages with rebuilt snapshots), copied into
 #                           ~/.fhir/packages before SUSHI
+#   root-branch             the branch whose preview renders the gh-pages ROOT
+#                           instead of branches/<branch>/ (e.g. master), for a
+#                           module whose root no publication workflow claims -
+#                           one that releases through Simplifier and has no
+#                           go-publish.yml. Empty (default): the root stays
+#                           reserved for -go-publish output.
 #
 # Everything else (toggles, secrets, variables) is read from the CALLER's repository:
 # vars.ENABLE_PREVIEW, ENABLE_QA_SUMMARY, ENABLE_VERSION_COMPARISON,
@@ -66,6 +73,11 @@ on:
         required: false
         type: string
         default: cache-store
+      root-branch:
+        description: Branch whose preview renders the gh-pages root instead of branches/<branch>/ (e.g. master), for a module without a publication workflow on the root. Empty = off.
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: write # push previews to the gh-pages branch
@@ -563,12 +575,13 @@ jobs:
         shell: bash
         run: docker rm --force preview-nginx >/dev/null 2>&1 || true
 
-      - name: Publish preview to gh-pages/branches/<branch>/
+      - name: Publish preview to gh-pages (branches/<branch>/, or the root for root-branch)
         if: ${{ steps.build.outputs.mode == 'full' && github.ref_name != 'main' && github.ref_name != 'gh-pages' }}
         shell: bash
         env:
           REPO: ${{ github.repository }}
           BRANCH: ${{ github.ref_name }}
+          ROOT_BRANCH: ${{ inputs.root-branch }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PAGES_ACTIONS_ENABLED: ${{ vars.PAGES_ACTIONS_ENABLED }}
           GIT_AUTHOR_NAME: "github-actions[bot]"
@@ -594,15 +607,42 @@ jobs:
             git push --set-upstream origin gh-pages
             cd ..
           fi
-          # The root and version-like paths are reserved for formal -go-publish
-          # output; every CI preview lives below branches/<branch>/.
           touch gh-pages/.nojekyll
-          branch_dir="gh-pages/branches/${BRANCH}"
-          rm -rf "${branch_dir}"
-          mkdir -p "${branch_dir}"
-          cp -R "output/." "${branch_dir}/"
-          # Marker consumed by cleanup-gh-pages.yml to detect deleted branches.
-          echo "${BRANCH}" > "${branch_dir}/.branch-name"
+          if [[ -n "${ROOT_BRANCH}" && "${BRANCH}" == "${ROOT_BRANCH}" ]]; then
+            # input root-branch: this branch renders the site ROOT, for a module
+            # whose root no publication workflow claims (it releases through
+            # Simplifier, no go-publish.yml). Clear the root, but keep git's own
+            # directory, the Jekyll opt-out, a custom domain, the preview tree,
+            # and every marker-bearing directory - .branch-name is the only
+            # thing that tells a branch preview from stale output. Tested per
+            # entry, not collected up front with GNU-only find/sed: a failure in
+            # a process substitution does not trip set -e, and an empty result
+            # would silently delete previews.
+            for entry in "gh-pages"/* "gh-pages"/.[!.]*; do
+              [[ -e "${entry}" ]] || continue
+              case "${entry#gh-pages/}" in
+                .git|.nojekyll|CNAME|branches) continue ;;
+              esac
+              [[ -f "${entry}/.branch-name" ]] && continue
+              rm -rf -- "${entry}"
+            done
+            cp -R "output/." "gh-pages/"
+            # Deliberately NO .branch-name at the root: cleanup-gh-pages.yml
+            # leaves an unmarked root alone, whereas a marker there would label
+            # it a formal publication root, which this is not. An older
+            # branches/<root-branch>/ preview is dropped.
+            rm -rf "gh-pages/branches/${BRANCH}"
+          else
+            # The root and version-like paths are reserved for formal -go-publish
+            # output (unless root-branch says otherwise); every other CI preview
+            # lives below branches/<branch>/.
+            branch_dir="gh-pages/branches/${BRANCH}"
+            rm -rf "${branch_dir}"
+            mkdir -p "${branch_dir}"
+            cp -R "output/." "${branch_dir}/"
+            # Marker consumed by cleanup-gh-pages.yml to detect deleted branches.
+            echo "${BRANCH}" > "${branch_dir}/.branch-name"
+          fi
           # TEMPLATE REPOSITORY ONLY: (re)generate the root index — a plain
           # autoindex-style listing of branches/dev/ + the latest demo/<tag>/ —
           # so it heals on every preview deploy. A created module's site root
@@ -638,8 +678,13 @@ jobs:
       - name: Preview URL
         if: ${{ steps.build.outputs.mode == 'full' && github.ref_name != 'main' && github.ref_name != 'gh-pages' }}
         shell: bash
+        env:
+          ROOT_BRANCH: ${{ inputs.root-branch }}
         run: |
           base="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/branches/${GITHUB_REF_NAME}"
+          if [[ -n "${ROOT_BRANCH}" && "${GITHUB_REF_NAME}" == "${ROOT_BRANCH}" ]]; then
+            base="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
+          fi
           echo "Preview: ${base}/" >> "${GITHUB_STEP_SUMMARY}"
           if [ -s output/comparison-demo/index.html ]; then
             echo "Comparison demo: ${base}/comparison-demo/index.html" >> "${GITHUB_STEP_SUMMARY}"
@@ -690,12 +735,14 @@ jobs:
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           BRANCH_NAME: ${{ github.ref_name }}
+          ROOT_BRANCH: ${{ inputs.root-branch }}
         with:
           script: |
             const { owner, repo } = context.repo;
             const branch = process.env.BRANCH_NAME;
             const marker = '<!-- ig-preview-url -->';
-            const url = `https://${owner}.github.io/${repo}/branches/${branch}/`;
+            const atRoot = process.env.ROOT_BRANCH !== '' && branch === process.env.ROOT_BRANCH;
+            const url = atRoot ? `https://${owner}.github.io/${repo}/` : `https://${owner}.github.io/${repo}/branches/${branch}/`;
             const body = `${marker}\n### IG preview\n[Open the rendered IG for branch \`${branch}\`](${url})`;
             const { data: prs } = await github.rest.pulls.list({ owner, repo, state: 'open', per_page: 100 });
             const pr = prs.find(p => p.head && p.head.ref === branch);
