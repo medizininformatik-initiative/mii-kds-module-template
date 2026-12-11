@@ -22,7 +22,11 @@ const git = (args, cwd) => execFileSync("git", args, { cwd, encoding: "utf8", st
 function fixture() {
   const root = mkdtempSync(join(tmpdir(), "sync-scripts-"));
   const src = join(root, "template"); mkdirSync(src);
-  cpSync(join(repoRoot, "scripts"), join(src, "scripts"), { recursive: true });
+  // Without the module's own sync record: the template never carries one.
+  cpSync(join(repoRoot, "scripts"), join(src, "scripts"), {
+    recursive: true,
+    filter: (p) => !p.endsWith(".template-sync"),
+  });
   git(["init", "-q", "-b", "main"], src);
   git(["-c", "user.name=t", "-c", "user.email=t@t", "add", "."], src);
   git(["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "seed"], src);
