@@ -1,11 +1,11 @@
 {
   "resourceType" : "StructureDefinition",
-  "id" : "53aa4db8-d4fc-4a7b-982d-7e6955bc1bf6-3",
-  "url" : "http://hl7.org/fhir/comparison/StructureDefinition/53aa4db8-d4fc-4a7b-982d-7e6955bc1bf6-3",
+  "id" : "4c5e62e9-cbbe-4468-a184-0212f752ea12-3",
+  "url" : "http://hl7.org/fhir/comparison/StructureDefinition/4c5e62e9-cbbe-4468-a184-0212f752ea12-3",
   "name" : "IntersectionExamplePatientAndExamplePatient",
   "title" : "Intersection of Example Patient — template starter And Example Patient — template starter",
   "status" : "active",
-  "date" : "2026-11-11T07:58:48+00:00",
+  "date" : "2026-12-11T12:14:55+00:00",
   "jurisdiction" : [{
     "coding" : [{
       "system" : "urn:iso:std:iso:3166",
