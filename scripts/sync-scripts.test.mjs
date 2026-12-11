@@ -105,6 +105,11 @@ const DEPENDABOT = [
   "  - package-ecosystem: github-actions",
   '    directory: "/"',
   "    target-branch: dev # updates land on the integration branch",
+  "  # >>> template repository only",
+  "  - package-ecosystem: devcontainers",
+  '    directory: "/"',
+  "    target-branch: dev",
+  "  # <<< template repository only",
   "  # - package-ecosystem: bundler",
   "  #   target-branch: dev",
   "",
@@ -126,38 +131,42 @@ test("without --ref the sync takes the latest release tag, not unreleased main",
   rmSync(root, { recursive: true, force: true });
 });
 
-test("dependabot.yml: variable, else an existing target branch that exists, else none", () => {
+test("dependabot.yml: the integration branch is mandatory and never guessed", () => {
   const { root, src, mod } = fixture();
   mkdirSync(join(src, ".github"));
   writeFileSync(join(src, ".github/dependabot.yml"), DEPENDABOT);
   commitAll(src, "dependabot");
+  commitAll(mod, "seed");
+  git(["branch", "develop"], mod);
+  git(["branch", "release/2027"], mod);
   const dst = join(mod, ".github/dependabot.yml");
-  // no file, no variable: no target-branch at all, active or commented
-  sh(["--ref", "main"], mod, { SRC_REPO: src });
-  assert.doesNotMatch(readFileSync(dst, "utf8"), /target-branch/);
-  // the variable wins
-  sh(["--ref", "main"], mod, { SRC_REPO: src, DEPENDABOT_TARGET_BRANCH: "develop" });
+  // no file, no argument: the sync stops before it writes anything
+  assert.throws(() => sh(["--ref", "main"], mod, { SRC_REPO: src }), (e) => /No integration branch/.test(String(e.stdout)));
+  assert.ok(!existsSync(dst));
+  assert.ok(!existsSync(join(mod, "scripts/.template-sync")));
+  // the first sync names the branch
+  sh(["--ref", "main", "--integration-branch", "develop"], mod, { SRC_REPO: src });
   assert.match(readFileSync(dst, "utf8"), /^    target-branch: develop # updates land/m);
-  // a branch name with a slash is written as it is; an invalid name is an error
-  sh(["--ref", "main"], mod, { SRC_REPO: src, DEPENDABOT_TARGET_BRANCH: "release/2027" });
+  // the part marked for the template repository only is left out
+  assert.doesNotMatch(readFileSync(dst, "utf8"), /devcontainers|template repository only/);
+  assert.match(readFileSync(dst, "utf8"), /package-ecosystem: github-actions/);
+  // later runs keep the recorded branch without the argument
+  sh(["--ref", "main"], mod, { SRC_REPO: src });
+  assert.match(readFileSync(dst, "utf8"), /^    target-branch: develop/m);
+  sh(["--check", "--ref", "main"], mod, { SRC_REPO: src });
+  // the argument changes it; a branch name with a slash is written as it is
+  sh(["--ref", "main", "--integration-branch", "release/2027"], mod, { SRC_REPO: src });
   assert.match(readFileSync(dst, "utf8"), /^    target-branch: release\/2027 # updates land/m);
   assert.match(readFileSync(dst, "utf8"), /^  #   target-branch: release\/2027$/m);
+  // an invalid name is an error
   assert.throws(
-    () => sh(["--ref", "main"], mod, { SRC_REPO: src, DEPENDABOT_TARGET_BRANCH: "no branch" }),
+    () => sh(["--ref", "main", "--integration-branch", "no branch"], mod, { SRC_REPO: src }),
     (e) => /not a valid branch name/.test(String(e.stdout)),
   );
-  sh(["--ref", "main"], mod, { SRC_REPO: src, DEPENDABOT_TARGET_BRANCH: "develop" });
-  // an existing target-branch is kept when the module has that branch ...
-  commitAll(mod, "seed");
-  git(["branch", "dev"], mod);
-  writeFileSync(dst, readFileSync(dst, "utf8").replace(/develop/g, "dev"));
-  sh(["--ref", "main"], mod, { SRC_REPO: src });
-  assert.match(readFileSync(dst, "utf8"), /^    target-branch: dev/m);
-  sh(["--check", "--ref", "main"], mod, { SRC_REPO: src });
-  // ... and dropped when the branch does not exist
-  git(["branch", "-D", "dev"], mod);
-  sh(["--ref", "main"], mod, { SRC_REPO: src });
-  assert.doesNotMatch(readFileSync(dst, "utf8"), /target-branch/);
+  // a recorded branch that no longer exists is an error, and the line stays
+  git(["branch", "-D", "release/2027"], mod);
+  assert.throws(() => sh(["--ref", "main"], mod, { SRC_REPO: src }), (e) => /'release\/2027'.*does not exist/.test(String(e.stdout)));
+  assert.match(readFileSync(dst, "utf8"), /^    target-branch: release\/2027/m);
   rmSync(root, { recursive: true, force: true });
 });
 
@@ -171,8 +180,10 @@ test("the dev container is synced, and both extra files can be switched off", ()
   sh(["--ref", "main"], mod, { SRC_REPO: src, ENABLE_DEVCONTAINER_SYNC: "false", ENABLE_DEPENDABOT_SYNC: "false" });
   assert.ok(!existsSync(join(mod, ".devcontainer/devcontainer.json")));
   assert.ok(!existsSync(join(mod, ".github/dependabot.yml")));
-  assert.throws(() => sh(["--check", "--ref", "main"], mod, { SRC_REPO: src }), (e) => /missing: \.devcontainer\/devcontainer\.json/.test(String(e.stdout)));
-  sh(["--ref", "main"], mod, { SRC_REPO: src });
+  commitAll(mod, "seed");
+  const branch = git(["symbolic-ref", "--short", "HEAD"], mod).trim();
+  assert.throws(() => sh(["--check", "--ref", "main", "--integration-branch", branch], mod, { SRC_REPO: src }), (e) => /missing: \.devcontainer\/devcontainer\.json/.test(String(e.stdout)));
+  sh(["--ref", "main", "--integration-branch", branch], mod, { SRC_REPO: src });
   assert.equal(readFileSync(join(mod, ".devcontainer/devcontainer.json"), "utf8"), '{ "name": "MII KDS Module IG" }\n');
   sh(["--check", "--ref", "main"], mod, { SRC_REPO: src });
   rmSync(root, { recursive: true, force: true });
@@ -216,7 +227,7 @@ test("a sync from the same release leaves the sync record alone", () => {
   rmSync(root, { recursive: true, force: true });
 });
 
-test("dependabot.yml: a target branch counts only as an exact branch name on origin", () => {
+test("dependabot.yml: the integration branch must be an exact branch name on origin", () => {
   const { root, src, mod } = fixture();
   mkdirSync(join(src, ".github"));
   writeFileSync(join(src, ".github/dependabot.yml"), DEPENDABOT);
@@ -229,8 +240,9 @@ test("dependabot.yml: a target branch counts only as an exact branch name on ori
   git(["push", "-q", "origin", "HEAD:refs/heads/dev/v2024"], mod);
   mkdirSync(join(mod, ".github"));
   writeFileSync(join(mod, ".github/dependabot.yml"), DEPENDABOT.replace(/dev/g, "v2024"));
-  sh(["--ref", "main"], mod, { SRC_REPO: src });
-  assert.doesNotMatch(readFileSync(join(mod, ".github/dependabot.yml"), "utf8"), /target-branch/);
+  assert.throws(() => sh(["--ref", "main"], mod, { SRC_REPO: src }), (e) => /'v2024'.*does not exist/.test(String(e.stdout)));
+  sh(["--ref", "main", "--integration-branch", "dev/v2024"], mod, { SRC_REPO: src });
+  assert.match(readFileSync(join(mod, ".github/dependabot.yml"), "utf8"), /^    target-branch: dev\/v2024/m);
   rmSync(root, { recursive: true, force: true });
 });
 

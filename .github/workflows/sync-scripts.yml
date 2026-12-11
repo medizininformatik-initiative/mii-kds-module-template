@@ -13,8 +13,8 @@
 # Toggle:    vars.ENABLE_SCRIPT_SYNC — ON by default; set the repo variable to
 #            'false' to disable (jobs then skip, which is expected, not an error).
 #            vars.ENABLE_DEPENDABOT_SYNC / vars.ENABLE_DEVCONTAINER_SYNC = 'false'
-#            leave those files alone; vars.DEPENDABOT_TARGET_BRANCH sets the
-#            Dependabot target branch (docs/workflows.md).
+#            leave those files alone. The integration branch is the
+#            target-branch in .github/dependabot.yml (docs/workflows.md).
 # Scope:     skipped in the template repository itself (its files ARE the source).
 # Gated:     never auto-merges. Drift always lands as a reviewable PR.
 name: Sync template scripts
@@ -62,7 +62,6 @@ jobs:
           fi
       - name: Check the synced files against the latest template release
         env:
-          DEPENDABOT_TARGET_BRANCH: ${{ vars.DEPENDABOT_TARGET_BRANCH }}
           ENABLE_DEPENDABOT_SYNC: ${{ vars.ENABLE_DEPENDABOT_SYNC }}
           ENABLE_DEVCONTAINER_SYNC: ${{ vars.ENABLE_DEVCONTAINER_SYNC }}
         run: bash scripts/sync-scripts.sh --check
@@ -94,7 +93,6 @@ jobs:
           echo "::notice::scripts/sync-scripts.sh taken from the module template (${tag})."
       - name: Refresh the synced files from the latest template release
         env:
-          DEPENDABOT_TARGET_BRANCH: ${{ vars.DEPENDABOT_TARGET_BRANCH }}
           ENABLE_DEPENDABOT_SYNC: ${{ vars.ENABLE_DEPENDABOT_SYNC }}
           ENABLE_DEVCONTAINER_SYNC: ${{ vars.ENABLE_DEVCONTAINER_SYNC }}
         run: bash scripts/sync-scripts.sh
