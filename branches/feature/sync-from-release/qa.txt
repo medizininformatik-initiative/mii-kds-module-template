@@ -3,7 +3,7 @@ MII_IG_Template : Validation Results
 
 err = 8, warn = 105, info = 125, broken links = 0
 IG Publisher Version: 3.0.11
-Generated Fri Dec 11 17:05:34 UTC 2026. FHIR version 4.0.1 for de.medizininformatikinitiative.kerndatensatz.template#2027.0.0-draft.1 (canonical = https://www.medizininformatik-initiative.de/fhir/modul-template)
+Generated Fri Dec 11 18:57:15 UTC 2026. FHIR version 4.0.1 for de.medizininformatikinitiative.kerndatensatz.template#2027.0.0-draft.1 (canonical = https://www.medizininformatik-initiative.de/fhir/modul-template)
  Build Errors : 8 / 96 / 1
  /home/runner/work/mii-kds-module-template/mii-kds-module-template/fsh-generated/resources/ImplementationGuide-mii-ig-template : 0 / 6 / 45
  /home/runner/work/mii-kds-module-template/mii-kds-module-template/fsh-generated/resources/Patient-ExamplePatientInstance : 0 / 1 / 2
@@ -12,7 +12,7 @@ Generated Fri Dec 11 17:05:34 UTC 2026. FHIR version 4.0.1 for de.medizininforma
 </table>
 
 == n/a ==
-WARNING: ImplementationGuide: The IG's repository has 22 scripts or programs in sub-folders: .github/actions/su-termserv-proxy/su-termserv-proxy.sh, .github/actions/zts-packages/zts-packages.sh, scripts/check-updates.mjs, scripts/convention-check.mjs, scripts/copy-localized-table-backgrounds.sh, scripts/first-run-bootstrap.sh, scripts/fix-cloud-redirects.mjs, scripts/fix-ig-registry-entry.mjs, scripts/fix-publication-history-links.mjs, scripts/gen-pages-index.mjs, .... The IG Publisher doesn't run them, but they arrive with every pull: don't run them unless you know what they do. Scripts and programs don't belong in an IG's repository
+WARNING: ImplementationGuide: The IG's repository has 23 scripts or programs in sub-folders: .github/actions/su-termserv-proxy/su-termserv-proxy.sh, .github/actions/zts-packages/zts-packages.sh, scripts/build-local.sh, scripts/check-updates.mjs, scripts/convention-check.mjs, scripts/copy-localized-table-backgrounds.sh, scripts/first-run-bootstrap.sh, scripts/fix-cloud-redirects.mjs, scripts/fix-ig-registry-entry.mjs, scripts/fix-publication-history-links.mjs, .... The IG Publisher doesn't run them, but they arrive with every pull: don't run them unless you know what they do. Scripts and programs don't belong in an IG's repository
 WARNING: ImplementationGuide.id: The Implementation Guide Resource id should be de.medizininformatikinitiative.kerndatensatz.template
 INFORMATION: ImplementationGuide: The template provides a jekyll configuration file (template/config/_config.yml), which is ignored: the IG Publisher provides jekyll's configuration itself
 WARNING: Unable to find ImplementationGuide.definition.resource.description for the resource Parameters/mii-param-template-manifest.  Descriptions are strongly encouraged if they cannot be inferred from the resource to allow proper population of the artifact list.
