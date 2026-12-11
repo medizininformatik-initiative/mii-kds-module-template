@@ -48,7 +48,10 @@ test("compareVersions orders pre-releases as SemVer does", () => {
   assert.equal(compareVersions("2027.0.0", "2027.0.0-ballot"), 1);
   // pre-release identifiers: numeric ones numerically, more fields win
   assert.equal(compareVersions("1.0.0-rc.2", "1.0.0-rc.10"), -1);
+  // legacy names as meta published them (2027.0.0-ballot.rc1 … rc3): more fields win
   assert.equal(compareVersions("1.0.0-ballot", "1.0.0-ballot.rc1"), -1);
+  // the ADR 0002 scheme sorts after them: rc.1 comes after ballot.rc3
+  assert.equal(compareVersions("2027.0.0-ballot.rc3", "2027.0.0-rc.1"), -1);
   assert.equal(compareVersions("1.0.0-1", "1.0.0-alpha"), -1);
   assert.equal(compareVersions("1.0.0-ballot", "1.0.0-ballot"), 0);
   assert.equal(compareVersions("1.0.0+build.5", "1.0.0"), 0); // build metadata ignored
