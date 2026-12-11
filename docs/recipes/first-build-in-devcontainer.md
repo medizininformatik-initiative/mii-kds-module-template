@@ -109,6 +109,10 @@ access (the first build downloads the base image and tools):
    The rendered IG appears in `output/` — open `output/index.html` in a
    browser and read `output/qa.html` (the QA report).
 
+   Or run `scripts/build-local.sh` (add `--tx http://127.0.0.1:8090/fhir` for
+   the local SU-TermServ proxy): it reads the same pins from the CI workflows,
+   verifies the publisher's checksum and caches the jar in `input-cache/`.
+
    > **Why the IG Publisher is not pre-installed in the container:** the
    > publisher version is governed by the repository's CI pin and dependency
    > checker, not by the container image. Baking it in would mean rebuilding
