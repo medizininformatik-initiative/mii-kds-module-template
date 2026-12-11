@@ -27,7 +27,10 @@
 # WHAT IS SYNCED
 #   - scripts/: every file except the tooling listed in TEMPLATE_ONLY below
 #     (template-only tooling and the one-time bootstrap). Files that exist
-#     locally but not upstream are reported, never deleted.
+#     locally but not upstream are reported, never deleted, with one
+#     exception: a file the template has retired (scripts/retired-files.txt)
+#     is removed when the module's copy is byte-identical to a version the
+#     template shipped; a changed copy is only reported.
 #   - .github/dependabot.yml: the template's file. Its target branch is
 #     DEPENDABOT_TARGET_BRANCH if set, else the module's current target-branch
 #     if that branch exists, else none (Dependabot then uses the default branch;
@@ -118,6 +121,29 @@ while IFS= read -r rel; do
   is_template_only "${rel}" && continue
   sync_file "${tmp}/src/scripts/${rel}" "${repo_root}/scripts/${rel}"
 done < <(cd "${tmp}/src/scripts" && find . -type f | sed 's#^\./##' | sort)
+
+# --- files the template retired -------------------------------------------------
+# A module may still carry files the template has removed since; an old test
+# among them can fail against the refreshed scripts. Remove a copy only when it
+# is byte-identical to a version the template shipped (retired-files.txt of the
+# release); leave a changed copy alone and report it.
+retired_list="${tmp}/src/scripts/retired-files.txt"
+if [ -f "${retired_list}" ]; then
+  while IFS= read -r rel; do
+    dst="${repo_root}/scripts/${rel}"
+    [ -f "${dst}" ] || continue
+    if grep -qxF "$(git hash-object "${dst}") ${rel}" "${retired_list}"; then
+      drift=$((drift+1))
+      if [ "${CHECK_ONLY}" = "true" ]; then
+        echo "  retired: scripts/${rel}"
+      else
+        rm -f "${dst}"; echo "  removed (retired by the template): scripts/${rel}"
+      fi
+    else
+      echo "  retired by the template but changed here, left untouched: scripts/${rel}"
+    fi
+  done < <(awk '!/^#/ && NF == 2 { print $2 }' "${retired_list}" | sort -u)
+fi
 
 local_only=()
 while IFS= read -r rel; do

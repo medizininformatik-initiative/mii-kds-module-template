@@ -233,3 +233,27 @@ test("dependabot.yml: a target branch counts only as an exact branch name on ori
   assert.doesNotMatch(readFileSync(join(mod, ".github/dependabot.yml"), "utf8"), /target-branch/);
   rmSync(root, { recursive: true, force: true });
 });
+
+test("retired files: an unchanged copy is removed, a changed one is only reported", () => {
+  const { root, src, mod } = fixture();
+  const OLD = "#!/usr/bin/env bash\necho retired\n";
+  const hash = (text) => {
+    const f = join(root, "blob"); writeFileSync(f, text);
+    return git(["hash-object", f], root).trim();
+  };
+  writeFileSync(join(src, "scripts/retired-files.txt"), `# test\n${hash(OLD)} old.sh\n${hash(OLD)} edited.sh\n`);
+  commitAll(src, "retire");
+  git(["tag", "v0.0.2"], src);
+  writeFileSync(join(mod, "scripts/old.sh"), OLD); // a copy the template shipped
+  writeFileSync(join(mod, "scripts/edited.sh"), OLD + "echo local change\n"); // changed in the module
+  writeFileSync(join(mod, "scripts/own.sh"), OLD); // module-local, not listed
+  assert.throws(() => sh(["--check"], mod, { SRC_REPO: src }), (e) => /retired: scripts\/old\.sh/.test(String(e.stdout)));
+  const out = sh([], mod, { SRC_REPO: src });
+  assert.match(out, /removed \(retired by the template\): scripts\/old\.sh/);
+  assert.match(out, /changed here, left untouched: scripts\/edited\.sh/);
+  assert.ok(!existsSync(join(mod, "scripts/old.sh")));
+  assert.ok(existsSync(join(mod, "scripts/edited.sh")));
+  assert.ok(existsSync(join(mod, "scripts/own.sh")));
+  sh(["--check"], mod, { SRC_REPO: src });
+  rmSync(root, { recursive: true, force: true });
+});
