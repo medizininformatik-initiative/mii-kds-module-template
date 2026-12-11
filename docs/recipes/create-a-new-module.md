@@ -51,8 +51,9 @@
    - `{{MODULE_NAME}}` — CamelCase (`Person`) → `name: MII_IG_Person`.
    - `{{MODULE_TITLE}}` — the human-readable title part (`Person`), which becomes
      `title: MII Implementation Guide Person`.
-   - `{{CALVER_VERSION}}` — `YYYY.n.n` (e.g. `2027.0.0`; drafts/pre-releases add a
-     SemVer prerelease suffix such as `2027.0.0-draft.1`), and the related dates.
+   - `{{CALVER_VERSION}}` — `YYYY.n.n` (e.g. `2027.0.0`; pre-releases add a
+     suffix such as `2027.0.0-alpha.1`, see [`docs/release.md`](../release.md#calver-format)),
+     and the related dates.
    `sushi-config.yaml` is where you start, not where you finish: its header lists
    all **19** placeholders (15 active, 4 optional) and the files each occurs in.
    Update `ig.ini`'s `ig =` line to match your `id`, then

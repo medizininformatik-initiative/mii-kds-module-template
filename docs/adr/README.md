@@ -19,3 +19,5 @@ Why the template and the module pipeline work the way they do. Format and lifecy
 | [0013](0013-terminologies-and-zts-packages.md) | Terminologies come from SU-TermServ; ZTS packages only as dependencies | Accepted |
 | [0014](0014-ai-assistance-is-disclosed.md) | AI assistance is disclosed | Accepted (templates); open (modules) |
 | [0015](0015-local-and-ci-builds.md) | Local builds and CI builds are both supported and must behave the same | Accepted |
+| [0016](0016-three-channels-from-template-to-module.md) | Three channels carry the template to a module | Accepted |
+| [0017](0017-dependency-versions-one-owner-each.md) | Each dependency version has one owner; modules follow their pinned template release | Accepted |

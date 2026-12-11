@@ -41,9 +41,12 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-# Tooling that only makes sense in the template repository. Keep in step with
-# scripts/README.md ("Template repo only").
+# Tooling that only makes sense in the template repository, or that runs once
+# in a fresh module from the copy "Use this template" made (the bootstrap: its
+# test reads template documentation a module does not have). Keep in step with
+# scripts/README.md ("Template repo only", "Not synced").
 TEMPLATE_ONLY=(
+  first-run-bootstrap.sh first-run-bootstrap.test.mjs
   self-check-substitute.sh self-check-substitute.test.mjs
   gen-pages-index.mjs gen-pages-index.test.mjs
   publication-url-consistency.template-test.mjs
@@ -68,6 +71,7 @@ src_sha="$(git -C "${tmp}/src" rev-parse HEAD)"
 
 drift=0; local_only=()
 while IFS= read -r rel; do
+  [ "${rel}" = ".template-sync" ] && continue # the module's own sync record
   is_template_only "${rel}" && continue
   src="${tmp}/src/scripts/${rel}"; dst="${repo_root}/scripts/${rel}"
   if [ ! -e "${dst}" ] || ! cmp -s "${src}" "${dst}"; then
