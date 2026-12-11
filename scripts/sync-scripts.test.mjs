@@ -22,7 +22,11 @@ const git = (args, cwd) => execFileSync("git", args, { cwd, encoding: "utf8", st
 function fixture() {
   const root = mkdtempSync(join(tmpdir(), "sync-scripts-"));
   const src = join(root, "template"); mkdirSync(src);
-  cpSync(join(repoRoot, "scripts"), join(src, "scripts"), { recursive: true });
+  // Without the module's own sync record: the template never carries one.
+  cpSync(join(repoRoot, "scripts"), join(src, "scripts"), {
+    recursive: true,
+    filter: (p) => !p.endsWith(".template-sync"),
+  });
   git(["init", "-q", "-b", "main"], src);
   git(["-c", "user.name=t", "-c", "user.email=t@t", "add", "."], src);
   git(["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "seed"], src);
@@ -63,6 +67,20 @@ test("template-only tooling and module-local files are neither checked nor delet
   assert.match(out, /Present locally but not in the template.*module-local-helper\.sh/);
   sh([], mod, { SRC_REPO: src });
   assert.ok(existsSync(join(mod, "scripts/module-local-helper.sh")));
+  rmSync(root, { recursive: true, force: true });
+});
+
+test("a sync record in the source and the one-time bootstrap are not propagated", () => {
+  const { root, src, mod } = fixture();
+  // A source whose scripts/ carries a sync record, as a module's own scripts/
+  // does once synced, and a bootstrap that changed in the template.
+  writeFileSync(join(src, "scripts/.template-sync"), "source: x\nref: main\ncommit: 0\n");
+  writeFileSync(join(src, "scripts/first-run-bootstrap.sh"), "# changed in the template\n");
+  git(["-c", "user.name=t", "-c", "user.email=t@t", "add", "."], src);
+  git(["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "record"], src);
+  const out = sh([], mod, { SRC_REPO: src });
+  assert.doesNotMatch(out, /updated: scripts\/(\.template-sync|first-run-bootstrap\.sh)/);
+  sh(["--check"], mod, { SRC_REPO: src }); // the module's own record is no drift
   rmSync(root, { recursive: true, force: true });
 });
 
