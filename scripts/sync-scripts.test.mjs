@@ -66,6 +66,20 @@ test("template-only tooling and module-local files are neither checked nor delet
   rmSync(root, { recursive: true, force: true });
 });
 
+test("a sync record in the source and the one-time bootstrap are not propagated", () => {
+  const { root, src, mod } = fixture();
+  // A source whose scripts/ carries a sync record, as a module's own scripts/
+  // does once synced, and a bootstrap that changed in the template.
+  writeFileSync(join(src, "scripts/.template-sync"), "source: x\nref: main\ncommit: 0\n");
+  writeFileSync(join(src, "scripts/first-run-bootstrap.sh"), "# changed in the template\n");
+  git(["-c", "user.name=t", "-c", "user.email=t@t", "add", "."], src);
+  git(["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "record"], src);
+  const out = sh([], mod, { SRC_REPO: src });
+  assert.doesNotMatch(out, /updated: scripts\/(\.template-sync|first-run-bootstrap\.sh)/);
+  sh(["--check"], mod, { SRC_REPO: src }); // the module's own record is no drift
+  rmSync(root, { recursive: true, force: true });
+});
+
 test("inside the template repository the script is a no-op", () => {
   const { root, src, mod } = fixture();
   git(["remote", "add", "origin", "https://github.com/medizininformatik-initiative/mii-kds-module-template.git"], mod);
