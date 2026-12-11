@@ -97,12 +97,20 @@ jobs:
             echo "::notice::Vendored template already current — nothing to do."
             exit 0
           fi
-          src_sha="$(sed -n 's/.*commit `\([0-9a-f]\{7,\}\)`.*/\1/p' ig-template/README.md | head -1)"
-          src_ref="$(sed -n 's/.*at `\([^`]*\)`, commit.*/\1/p' ig-template/README.md | head -1)"
+          # README wording "at commit `<sha>` (`<ref>`)": older workflow copies in
+          # modules read the commit with the same pattern, so it must not change.
+          src_sha="$(sed -n 's/.*at commit `\([0-9a-f]\{7,\}\)`.*/\1/p' ig-template/README.md | head -1)"
+          src_ref="$(sed -n 's/.*at commit `[0-9a-f]*` (`\([^`]*\)`).*/\1/p' ig-template/README.md | head -1)"
           branch="chore/sync-ig-template-${src_sha:0:7}"
           # A sync PR for this source that is still open is no error: leave it.
           if [ "$(gh pr list --head "${branch}" --state open --json number --jq length)" != "0" ]; then
             echo "::notice::The sync pull request for ${src_ref} (${branch}) is already open — nothing to do."
+            exit 0
+          fi
+          # A sync PR a maintainer closed without merging is not opened again for
+          # the same source; the next release opens a new one.
+          if [ "$(gh pr list --head "${branch}" --state closed --json mergedAt --jq '[.[]|select(.mergedAt==null)]|length')" != "0" ]; then
+            echo "::notice::The sync pull request for ${src_ref} (${branch}) was closed without merging — not opened again."
             exit 0
           fi
           git config user.name "github-actions[bot]"
@@ -110,7 +118,7 @@ jobs:
           git checkout -b "${branch}"
           git add ig-template
           git commit -m "chore: sync vendored IG template with ig-template-mii-kds@${src_sha:0:7}"
-          # --force: a branch left from a closed sync PR is stale and replaced.
+          # --force: a branch left without any PR is stale and replaced.
           git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "${branch}"
           # NOTE: build the PR body in a file. Every line of this `run: |` block
           # must stay indented — an unindented continuation line would terminate

@@ -53,7 +53,11 @@ test("without --ref the mirror takes the latest release, not unreleased main", (
   const { root, mod, sh, vendored } = fixture();
   sh([]);
   assert.equal(vendored(), "1.4.0");
-  assert.match(readFileSync(join(mod, "ig-template/README.md"), "utf8"), /at `v1\.4\.0`, commit `[0-9a-f]{40}`/);
+  const readme = readFileSync(join(mod, "ig-template/README.md"), "utf8");
+  assert.match(readme, /at commit `[0-9a-f]{40}` \(`v1\.4\.0`\)/);
+  // modules still run older copies of sync-ig-template.yml; they read the
+  // commit with this pattern (v0.15.0), so the wording must keep matching it
+  assert.match(readme, /at commit `[0-9a-f]{7,}`/);
   assert.match(sh(["--check"]), /in sync/);
   rmSync(root, { recursive: true, force: true });
 });

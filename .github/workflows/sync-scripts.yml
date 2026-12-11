@@ -117,12 +117,18 @@ jobs:
             echo "::notice::The sync pull request for ${src_ref} (${branch}) is already open — nothing to do."
             exit 0
           fi
+          # A sync PR a maintainer closed without merging is not opened again for
+          # the same source; the next release opens a new one.
+          if [ "$(gh pr list --head "${branch}" --state closed --json mergedAt --jq '[.[]|select(.mergedAt==null)]|length')" != "0" ]; then
+            echo "::notice::The sync pull request for ${src_ref} (${branch}) was closed without merging — not opened again."
+            exit 0
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "${branch}"
           git add -A -- "${paths[@]}"
           git commit -m "chore: sync template files with mii-kds-module-template ${src_ref} (${src_sha:0:7})"
-          # --force: a branch left from a closed sync PR is stale and replaced.
+          # --force: a branch left without any PR is stale and replaced.
           git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "${branch}"
           {
             printf 'The module template released %s. This refreshes the synced files (`scripts/`, `.github/dependabot.yml`, `.devcontainer/`, ADR 0016) from `mii-kds-module-template` (`%s`).\n\n' "${src_ref}" "${src_sha}"

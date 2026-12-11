@@ -81,7 +81,7 @@ cat > "${tmp}/new/README.md" <<EOF
 A **vendored mirror** of the MII IG-Publisher template package
 \`de.medizininformatikinitiative.template\` (version \`${src_ver}\`), copied from
 <${SRC_REPO%.git}>
-at \`${REF}\`, commit \`${src_sha}\`.
+at commit \`${src_sha}\` (\`${REF}\`).
 
 **Do not edit these files here.** The single source of truth is the
 \`ig-template-mii-kds\` repository; local edits would silently drift and be
