@@ -19,7 +19,7 @@ The IG template is a separate way in: `ig.ini` loads it by URL, unpinned, as the
 
 - Every file the template hands to a module is exactly one of: **called**, **synced** (overwritten, never edited in the module) or **scaffold** (owned by the module). `scripts/README.md` and `docs/workflows.md` name the class of each file.
 - **Synced scripts follow the latest release tag** (`sync-scripts` resolves it instead of `--ref main`) and stay compatible with the workflow releases modules still pin: they tolerate missing inputs and read old and new formats. A reusable workflow that calls a synced script tolerates its absence.
-- A scaffold change every module needs carries a `BREAKING CHANGE:` footer with the instruction, as 0006 requires for workflows.
+- Scaffold changes reach existing modules through 0006's rule: a change that requires action in a module carries a `BREAKING CHANGE:` footer with the instruction.
 
 ## Consequences
 
