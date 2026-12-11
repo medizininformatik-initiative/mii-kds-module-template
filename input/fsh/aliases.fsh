@@ -20,16 +20,21 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 // ── SNOMED CT ────────────────────────────────────────────────────────────────
-// $sct pins the SNOMED CT International release bound to this MII CalVer line;
+// $sct pins the SNOMED CT release bound to this MII CalVer line;
 // $sct-no-ver is the plain system URI for instance-level codings.
 //
-// The MII binds each CalVer release to ONE SNOMED CT International release so
-// that ValueSet expansions are reproducible — MII meta wiki, "Terminology
+// The MII binds each CalVer release to ONE SNOMED CT release so that ValueSet
+// expansions are reproducible — MII meta wiki, "Terminology
 // Version Policy" (https://github.com/medizininformatik-initiative/kerndatensatz-meta/wiki/Terminology-Version-Policy):
 //
-//   MII release (CalVer) | SNOMED CT International release | version string
-//   v2025.*              | 2024-07-01 | http://snomed.info/sct/900000000000207008/version/20240701
-//   v2026.*              | 2025-07-01 | http://snomed.info/sct/900000000000207008/version/20250701
+//   MII release (CalVer) | SNOMED CT edition (based on International) | version string
+//   v2025.*              | International 2024-07-01                  | http://snomed.info/sct/900000000000207008/version/20240701
+//   v2026.*              | International 2025-07-01                  | http://snomed.info/sct/900000000000207008/version/20250701
+//   v2027.*              | German Edition 2026-11-15 (2026-10-01)    | http://snomed.info/sct/11000274103/version/20261115
+//
+// The German Edition is on the MII terminology server; tx.fhir.org resolves it
+// through the terminology ecosystem to the HL7 Germany terminology server
+// (tx.fhir.de).
 //
 // The value below is the verified v2026.* pin (this template's dependencies are
 // pinned to the 2026 line). When your module moves to a later CalVer line, look
