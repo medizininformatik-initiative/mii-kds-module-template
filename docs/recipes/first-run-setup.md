@@ -111,6 +111,9 @@ Read the output. It prints, in order:
   - `.github/actions/zts-packages` — the action this template hosts for FHIR
     packages that exist only on the BfArM ZTS. Your module's workflows use it
     here by SHA pin, for the same reason.
+  - `.github/actions/su-termserv-proxy` — the SU-TermServ proxy action this
+    template hosts for every module. Your module's workflows use it here by SHA
+    pin, for the same reason.
   - `docs/adr` — the template's architecture decision records. They explain
     the template and the module pipeline and live there only; your module's
     documentation links to them instead of carrying a copy that drifts.
@@ -237,7 +240,7 @@ npx skills add forschungsgruppe-digital-health/agent-skills/tree/<release> --ski
 - The Release Please files (`release-please.yml`, `release-please-config.json`,
   `.release-please-manifest.json`), `notify-zulip.yml`, `release-demo.yml`, `pr-title.yml`, the
   hosted reusable workflows `ci_build.yml`, `ci_dotnet_validation.yml` and `ci_java_validation.yml`,
-  the hosted action `.github/actions/zts-packages`, the architecture decision records `docs/adr/`
+  the hosted actions `.github/actions/zts-packages` and `.github/actions/su-termserv-proxy`, the architecture decision records `docs/adr/`
   and the template `CHANGELOG.md` are gone; this recipe, `scripts/first-run-bootstrap.sh` and
   the preview, validation, monitoring, convention-check and module-release
   workflows are still there.

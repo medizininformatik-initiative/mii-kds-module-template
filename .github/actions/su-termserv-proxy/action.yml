@@ -1,0 +1,106 @@
+# Composite action: SU-TermServ client-certificate proxy.
+#
+# Purpose:   The single copy of the local nginx proxy that gives the IG
+#            Publisher and the HL7 Java validator access to the MII terminology
+#            server (SU-TermServ), which requires a TLS client certificate. The
+#            proxy listens on http://127.0.0.1:8090 and adds the certificate
+#            upstream. It replaces the per-workflow copies (issue #50).
+#
+# Callers:   every workflow that needs SU-TermServ, by full path pinned to a
+#            commit SHA, this repository's own workflows included:
+#              uses: medizininformatik-initiative/mii-kds-module-template/.github/actions/su-termserv-proxy@<commit-SHA>
+#              with:
+#                client-cert: ${{ secrets.SU_TERMSERV_CLIENT_CERT }}
+#                client-key: ${{ secrets.SU_TERMSERV_CLIENT_KEY }}
+#                client-password: ${{ secrets.SU_TERMSERV_CLIENT_PASSWORD }}
+#                host: ${{ vars.SU_TERMSERV_HOST }}
+#            Then pass the `tx` output as -tx and the `fhir-settings` output as
+#            -fhir-settings, and remove the container at the end of the job:
+#              docker rm --force <container-name> || true
+#
+# Host:      `host` is the upstream host (ADR 0009); empty means the production
+#            server ontoserver.mii-termserv.de. Only a plain host name is
+#            accepted.
+#
+# Settings:  the `fhir-settings` output is the effective settings file
+#            (ADR 0008): the module's `.github/fhir-settings.json` plus the
+#            proxy entry and the trusted MII IG template names when missing.
+#            It is written in fallback mode as well, because the IG Publisher
+#            needs the template trust on every run.
+#
+# Without a certificate: `fallback: 'true'` (default) returns
+#            https://tx.fhir.org and starts nothing; `fallback: 'false'` fails
+#            the step (for jobs that only make sense against SU-TermServ).
+#            With a certificate there is no fallback: when SU-TermServ does not
+#            answer through the proxy, the step fails with the nginx log.
+#
+# Bootstrap: a created module does NOT keep this directory
+#            (first-run-bootstrap.sh REMOVE=); modules use the copy here.
+#
+# Fixed versions: the nginx image is pinned by digest in su-termserv-proxy.sh.
+name: SU-TermServ proxy
+description: Start a local nginx proxy that presents the SU-TermServ client certificate, or fall back to tx.fhir.org.
+
+inputs:
+  client-cert:
+    description: Base64-encoded PEM client certificate (secret). Empty means no certificate.
+    required: false
+    default: ''
+  client-key:
+    description: Base64-encoded, password-protected PEM private key (secret).
+    required: false
+    default: ''
+  client-password:
+    description: Password of the private key (secret).
+    required: false
+    default: ''
+  host:
+    description: Upstream SU-TermServ host name. Usually vars.SU_TERMSERV_HOST; empty means ontoserver.mii-termserv.de.
+    required: false
+    default: ''
+  fallback:
+    description: "'true' falls back to https://tx.fhir.org when no certificate is configured; 'false' fails instead."
+    required: false
+    default: 'true'
+  module-fhir-settings:
+    description: Path of the module's FHIR settings file that the effective settings start from. A missing file counts as empty.
+    required: false
+    default: .github/fhir-settings.json
+  container-name:
+    description: Name of the nginx container, for `docker logs` / `docker rm` in later steps.
+    required: false
+    default: su-termserv-proxy
+
+outputs:
+  tx:
+    description: Terminology server URL to pass as -tx (the proxy, or https://tx.fhir.org).
+    value: ${{ steps.proxy.outputs.tx }}
+  mode:
+    description: "'su-termserv' when the proxy runs, 'fallback' otherwise."
+    value: ${{ steps.proxy.outputs.mode }}
+  host:
+    description: The upstream host the proxy forwards to (empty in fallback mode).
+    value: ${{ steps.proxy.outputs.host }}
+  fhir-settings:
+    description: Absolute path of the effective FHIR settings file to pass as -fhir-settings.
+    value: ${{ steps.proxy.outputs.fhir-settings }}
+  container-name:
+    description: Name of the nginx container (empty in fallback mode).
+    value: ${{ steps.proxy.outputs.container-name }}
+
+runs:
+  using: composite
+  steps:
+    - name: Start the SU-TermServ proxy or select the fallback
+      id: proxy
+      shell: bash
+      env:
+        SU_TERMSERV_CLIENT_CERT: ${{ inputs.client-cert }}
+        SU_TERMSERV_CLIENT_KEY: ${{ inputs.client-key }}
+        SU_TERMSERV_CLIENT_PASSWORD: ${{ inputs.client-password }}
+        SU_TERMSERV_HOST: ${{ inputs.host }}
+        FALLBACK: ${{ inputs.fallback }}
+        MODULE_SETTINGS: ${{ inputs.module-fhir-settings }}
+        CONTAINER: ${{ inputs.container-name }}
+        ACTION_DIR: ${{ github.action_path }}
+      run: bash "${ACTION_DIR}/su-termserv-proxy.sh"
