@@ -25,8 +25,10 @@
 # leaves that file alone), DEPENDABOT_TARGET_BRANCH (docs/workflows.md). No
 # secrets: the GITHUB_TOKEN suffices.
 #
-# Robust against older modules: a module without scripts/sync-scripts.sh gets it
-# from the latest template release, so the first sync needs only the caller.
+# Robust against older modules: the sync job always runs scripts/sync-scripts.sh
+# of the latest template release (an older copy may stop half-way when it
+# replaces itself), so the first sync needs only the caller. The PR check runs
+# the module's copy, or the release's when the module has none.
 # Skipped in the template repository itself (its files ARE the source).
 name: Sync template scripts (reusable)
 
@@ -79,24 +81,23 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Fetch sync-scripts.sh if the module has none yet
-        # A module that never synced has no scripts/sync-scripts.sh; take it from
-        # the template so the first run works with the caller alone.
+      - name: Take sync-scripts.sh from the latest template release
+        # Always the release's copy, not the module's: a module that never
+        # synced has none, and a copy from before v1.0.0 rewrites itself in
+        # place while it runs and stops half-way.
         run: |
           set -euo pipefail
-          if [ ! -f scripts/sync-scripts.sh ]; then
-            repo="medizininformatik-initiative/mii-kds-module-template"
-            tag="$(git ls-remote --tags --refs "https://github.com/${repo}.git" 'v*' \
-              | sed 's#.*refs/tags/##' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)"
-            if [ -z "${tag}" ]; then
-              echo "::error::Cannot resolve the latest release of ${repo}."
-              exit 1
-            fi
-            mkdir -p scripts
-            curl --fail --location --silent --show-error --output scripts/sync-scripts.sh \
-              "https://raw.githubusercontent.com/${repo}/${tag}/scripts/sync-scripts.sh"
-            echo "::notice::scripts/sync-scripts.sh fetched from the module template (${tag}) for the first sync."
+          repo="medizininformatik-initiative/mii-kds-module-template"
+          tag="$(git ls-remote --tags --refs "https://github.com/${repo}.git" 'v*' \
+            | sed 's#.*refs/tags/##' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)"
+          if [ -z "${tag}" ]; then
+            echo "::error::Cannot resolve the latest release of ${repo}."
+            exit 1
           fi
+          mkdir -p scripts
+          curl --fail --location --silent --show-error --output scripts/sync-scripts.sh \
+            "https://raw.githubusercontent.com/${repo}/${tag}/scripts/sync-scripts.sh"
+          echo "::notice::scripts/sync-scripts.sh taken from the module template (${tag})."
       - name: Refresh the synced files from the latest template release
         env:
           DEPENDABOT_TARGET_BRANCH: ${{ vars.DEPENDABOT_TARGET_BRANCH }}
@@ -130,7 +131,13 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "${branch}"
-          git add -A -- "${paths[@]}"
+          # Only paths that exist or are tracked: a module may switch the
+          # Dependabot or dev-container sync off and have neither file.
+          add=()
+          for p in "${paths[@]}"; do
+            if [ -e "${p}" ] || git ls-files --error-unmatch -- "${p}" >/dev/null 2>&1; then add+=("${p}"); fi
+          done
+          git add -A -- "${add[@]}"
           git commit -m "chore: sync template files with mii-kds-module-template ${src_ref} (${src_sha:0:7})"
           # --force: a branch left without any PR is stale and replaced.
           git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "${branch}"
