@@ -27,6 +27,7 @@ All modules of a KDS cycle are meant to build on the same versions, but each pin
 ## Consequences
 
 - Modules on the same template release build on the same versions; a deviation shows in the pull request that causes it, usually the Dependabot update.
+- Per KDS cycle, the template releases once per meta/base stage the modules adopt: the ballot, a release candidate only if the modules publish their own, and the final release; working versions (`alpha`, ADR 0002) need none. Toolchain updates ride along; a separate toolchain release comes first only when meta and base need the new toolchain before their own release.
 - The template's cycle pins follow the meta and base releases. When meta and base are to be built with a new toolchain, the template release that brings it comes first.
 - A module on an older template release stays consistent with itself; that it is behind shows through Dependabot and `kerndatensatz-complete`.
 
