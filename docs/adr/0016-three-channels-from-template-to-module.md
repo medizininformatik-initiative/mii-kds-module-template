@@ -24,7 +24,7 @@ The IG template is a separate way in: `ig.ini` loads it by URL, unpinned, as the
   | Class | Files | How they reach a module |
   |---|---|---|
   | Called | all workflows: build, validation, release, publication, and the small ones (convention check, security scan, dependency check, gh-pages cleanup, syncs) | reusable workflows; the module keeps thin callers pinned to a release (0006) |
-  | Synced | `scripts/`, `.github/dependabot.yml` (target branch: the repository variable `DEPENDABOT_TARGET_BRANCH`, else an existing `target-branch` whose branch exists, else the default branch; see `docs/workflows.md`), `.devcontainer/` | overwritten from the latest release tag, never edited in the module; a documented exception opts out through a repository variable |
+  | Synced | `scripts/`, `.github/dependabot.yml` (target branch: the repository variable `DEPENDABOT_TARGET_BRANCH`, else an existing `target-branch` whose branch exists, else the default branch; see `docs/workflows.md`), `.devcontainer/`, `ig-template/` (the vendored fallback of [0004](0004-ig-template-by-url-with-vendored-fallback.md), where a module has one: from the latest release of `ig-template-mii-kds`; this repository mirrors `dev`) | overwritten from the latest release tag, never edited in the module; a documented exception opts out through a repository variable |
   | Scaffold | `sushi-config.yaml`, `ig.ini`, `input/`, `.gitignore`, `CODEOWNERS`, issue templates, `.github/fhir-settings.json` | copied once, maintained by hand; content every module needs (such as `.env` in `.gitignore`) is checked by the convention check |
 
 - **Setup and maintenance are separate.** Tooling that sets a module up (the first-run bootstrap) runs once from the copy a new module starts with and is never synced; maintained tooling is synced. The first sync needs only the caller: `sync-scripts.yml` fetches the sync script when the module has none.
@@ -38,6 +38,7 @@ The IG template is a separate way in: `ig.ini` loads it by URL, unpinned, as the
 - The small workflows become reusable workflows; until then they are scaffold and drift.
 - The convention check gains rules for required scaffold content and for template pins of the form `uses: …@<sha> # vX.Y.Z`, from which the check of [0017](0017-dependency-versions-one-owner-each.md) reads a module's release.
 - Scaffold changes stay manual, but each module learns about them in its Dependabot pull request.
+- For the vendored IG template this amends 0004: a module mirrors the latest release of `ig-template-mii-kds` instead of `dev`; this repository keeps mirroring `dev` to test the next release.
 
 ## Evidence
 
