@@ -218,7 +218,7 @@ Weitere Repräsentationen des Profils: [CSV](../StructureDefinition-example-pati
   },
   "status" : "active",
   "experimental" : false,
-  "date" : "2026-12-11T14:03:22+00:00",
+  "date" : "2026-12-11T14:12:54+00:00",
   "publisher" : "NUM-DIZ",
   "_publisher" : {
     "extension" : [{
