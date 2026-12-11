@@ -240,34 +240,38 @@ extension:
 # package id and the value is the version (for advanced use cases the value
 # can be an object with keys for id, uri, and version).
 #
-# Pinned to the exact versions the reference module kerndatensatz-basis pins on
-# `main`. Fixed versions only — never `current`/`dev` (the go-publish workflow and the convention
-# check reject floating versions; the dependency checker proposes bumps).
+# Pinned to the versions of the current KDS cycle: the meta package below is
+# the ONE version all modules build on (a module's dependency report compares
+# its meta with this file in the latest template release), and the other pins
+# match what the published base package
+# de.medizininformatikinitiative.kerndatensatz.base 2027.0.0-ballot pins.
+# Fixed versions only — never `current`/`dev` (the go-publish workflow and the
+# convention check reject floating versions).
 dependencies:
-  # German base profiles (kerndatensatz-basis pins the same 1.5.4).
-  de.basisprofil.r4: 1.5.4
-  # MII cross-module meta package (kerndatensatz-basis pins the same 2026.0.0).
-  de.medizininformatikinitiative.kerndatensatz.meta: 2026.0.0
-  # R5→R4 cross-version extensions (kerndatensatz-basis pins the same 0.1.0).
+  # German base profiles (base 2027.0.0-ballot pins the same 1.6.0).
+  de.basisprofil.r4: 1.6.0
+  # MII cross-module meta package: the KDS cycle's meta version, followed by
+  # every module.
+  de.medizininformatikinitiative.kerndatensatz.meta: 2027.0.0-ballot
+  # R5→R4 cross-version extensions (base 2027.0.0-ballot pins the same 0.1.0).
   # basis needs it for R5 extensions — for example Encounter.plannedStartDate;
   # remove it if your module defines no R5 cross-version extensions.
   hl7.fhir.uv.xver-r5.r4: 0.1.0
   # Canonical Resource Management Infrastructure — required by the CRMI
-  # profiles claimed under meta.profile above (kerndatensatz-basis pins the
+  # profiles claimed under meta.profile above (meta 2027.0.0-ballot ships the
   # same 2.0.0).
   hl7.fhir.uv.crmi: 2.0.0
   # HL7 Terminology (THO) — pinned DIRECTLY on purpose. The IG Publisher's
   # auto-add guard reads only THIS IG's own dependsOn (PublisherIGLoader,
   # verified at the pinned 2.2.11): without a direct pin every build silently
   # injects the LATEST THO release; a transitive pin (e.g. in the meta
-  # package) cannot control the version. scripts/meta-pin-drift.mjs warns
-  # when this pin drifts from what the pinned meta package ships (meta
-  # 2026.0.0 pins none yet), and the Monday dependency check proposes newer
-  # releases like for every other pin.
-  hl7.terminology.r4: 7.3.0
+  # package) cannot control the version. The version is the one meta ships
+  # (meta 2027.0.0-ballot: 7.1.0); scripts/meta-pin-drift.mjs warns when the
+  # two drift apart.
+  hl7.terminology.r4: 7.1.0
   # HL7 Extensions Pack — same rationale and same drift watch as
-  # hl7.terminology.r4 above.
-  hl7.fhir.uv.extensions.r4: 5.3.0
+  # hl7.terminology.r4 above (meta 2027.0.0-ballot: 5.2.0).
+  hl7.fhir.uv.extensions.r4: 5.2.0
 #
 #
 # The pages property corresponds to IG.definition.page. SUSHI can
