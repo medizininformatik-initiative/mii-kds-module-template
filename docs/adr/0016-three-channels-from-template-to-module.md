@@ -27,6 +27,7 @@ The IG template is a separate way in: `ig.ini` loads it by URL, unpinned, as the
   | Synced | `scripts/`, `.github/dependabot.yml` (target branch: the repository variable `DEPENDABOT_TARGET_BRANCH`, else an existing `target-branch` whose branch exists, else the default branch; see `docs/workflows.md`), `.devcontainer/` | overwritten from the latest release tag, never edited in the module; a documented exception opts out through a repository variable |
   | Scaffold | `sushi-config.yaml`, `ig.ini`, `input/`, `.gitignore`, `CODEOWNERS`, issue templates, `.github/fhir-settings.json` | copied once, maintained by hand; content every module needs (such as `.env` in `.gitignore`) is checked by the convention check |
 
+- **Setup and maintenance are separate.** Tooling that sets a module up (the first-run bootstrap) runs once from the copy a new module starts with and is never synced; maintained tooling is synced. The first sync needs only the caller: `sync-scripts.yml` fetches the sync script when the module has none.
 - **Synced files follow the latest release tag**, not `main`, and stay compatible with the workflow releases modules still pin: they tolerate missing inputs and read old and new formats. A reusable workflow that calls a synced script tolerates its absence.
 - Scaffold changes reach existing modules through 0006's rule: a change that requires action in a module carries a `BREAKING CHANGE:` footer with the instruction.
 
