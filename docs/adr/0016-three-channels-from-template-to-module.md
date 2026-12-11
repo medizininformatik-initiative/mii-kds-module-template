@@ -9,7 +9,7 @@
 
 1. **Called:** reusable workflows, pinned by the callers and raised by Dependabot.
 2. **Synced:** `scripts/`, refreshed weekly by `sync-scripts.yml` from `main`, the state approved for release ([0003](0003-release-gate-and-back-merge.md)). Until the release commit lands, `main` can be ahead of the last tag.
-3. **Scaffold:** `sushi-config.yaml`, `ig.ini`, `input/` and other files a module owns, copied once and never updated.
+3. **Scaffold:** `sushi-config.yaml`, `ig.ini`, `input/` and other files a module owns: copied once at creation; from then on the module's maintainers update them by hand, including changes the template announces. The template never touches them again.
 
 A module that has not raised its pin therefore runs older workflows with newer scripts. The template already copes with this: `ci_build.yml` calls the module's scripts only if they exist. Scaffold changes, however, reach only new modules; existing modules would have to apply them by hand, and nothing tells them to.
 
