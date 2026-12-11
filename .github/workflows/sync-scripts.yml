@@ -1,16 +1,21 @@
-# sync-scripts.yml — keep a module's scripts/ current with the module template
+# sync-scripts.yml — keep a module's synced files current with the module template
 #
-# Purpose:   "Use this template" copies scripts/ once and nothing updates it, so
-#            the convention checker, bootstrap and publication helpers of every
-#            module drift from mii-kds-module-template. This workflow refreshes
-#            them and opens a PR when they drift, and fails a PR whose copy is
-#            stale — the same mechanism sync-ig-template.yml provides for the
-#            vendored IG template.
+# Purpose:   "Use this template" copies everything once and nothing updates it,
+#            so every module's tooling, Dependabot configuration and dev
+#            container drift from mii-kds-module-template. This workflow
+#            refreshes the files of the class "synced" (ADR 0016: scripts/,
+#            .github/dependabot.yml, .devcontainer/) from the latest template
+#            release and opens a PR when they drift, and fails a PR whose copy
+#            is stale. A module that never synced needs only this caller: the
+#            first run fetches scripts/sync-scripts.sh itself.
 # Triggers:  weekly schedule (Mondays 05:30 UTC), manual workflow_dispatch, and
 #            pull_request (drift CHECK only — never writes on a PR).
 # Toggle:    vars.ENABLE_SCRIPT_SYNC — ON by default; set the repo variable to
 #            'false' to disable (jobs then skip, which is expected, not an error).
-# Scope:     skipped in the template repository itself (its scripts/ IS the source).
+#            vars.ENABLE_DEPENDABOT_SYNC / vars.ENABLE_DEVCONTAINER_SYNC = 'false'
+#            leave those files alone; vars.DEPENDABOT_TARGET_BRANCH sets the
+#            Dependabot target branch (docs/workflows.md).
+# Scope:     skipped in the template repository itself (its files ARE the source).
 # Gated:     never auto-merges. Drift always lands as a reviewable PR.
 name: Sync template scripts
 
@@ -43,13 +48,20 @@ jobs:
         run: |
           set -euo pipefail
           if [ ! -f scripts/sync-scripts.sh ]; then
+            repo="medizininformatik-initiative/mii-kds-module-template"
+            tag="$(git ls-remote --tags --refs "https://github.com/${repo}.git" 'v*' \
+              | sed 's#.*refs/tags/##' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)"
             mkdir -p scripts
             curl --fail --location --silent --show-error --output scripts/sync-scripts.sh \
-              "https://raw.githubusercontent.com/medizininformatik-initiative/mii-kds-module-template/main/scripts/sync-scripts.sh"
-            echo "::notice::scripts/sync-scripts.sh fetched from the module template for the first sync."
+              "https://raw.githubusercontent.com/${repo}/${tag:-main}/scripts/sync-scripts.sh"
+            echo "::notice::scripts/sync-scripts.sh fetched from the module template (${tag:-main}) for the first sync."
           fi
-      - name: Check scripts/ against mii-kds-module-template@main
-        run: bash scripts/sync-scripts.sh --check --ref main
+      - name: Check the synced files against the latest template release
+        env:
+          DEPENDABOT_TARGET_BRANCH: ${{ vars.DEPENDABOT_TARGET_BRANCH }}
+          ENABLE_DEPENDABOT_SYNC: ${{ vars.ENABLE_DEPENDABOT_SYNC }}
+          ENABLE_DEVCONTAINER_SYNC: ${{ vars.ENABLE_DEVCONTAINER_SYNC }}
+        run: bash scripts/sync-scripts.sh --check
 
   sync:
     if: ${{ vars.ENABLE_SCRIPT_SYNC != 'false' && github.event_name != 'pull_request' && github.repository != 'medizininformatik-initiative/mii-kds-module-template' }}
@@ -65,36 +77,45 @@ jobs:
         run: |
           set -euo pipefail
           if [ ! -f scripts/sync-scripts.sh ]; then
+            repo="medizininformatik-initiative/mii-kds-module-template"
+            tag="$(git ls-remote --tags --refs "https://github.com/${repo}.git" 'v*' \
+              | sed 's#.*refs/tags/##' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)"
             mkdir -p scripts
             curl --fail --location --silent --show-error --output scripts/sync-scripts.sh \
-              "https://raw.githubusercontent.com/medizininformatik-initiative/mii-kds-module-template/main/scripts/sync-scripts.sh"
-            echo "::notice::scripts/sync-scripts.sh fetched from the module template for the first sync."
+              "https://raw.githubusercontent.com/${repo}/${tag:-main}/scripts/sync-scripts.sh"
+            echo "::notice::scripts/sync-scripts.sh fetched from the module template (${tag:-main}) for the first sync."
           fi
-      - name: Refresh scripts/ from mii-kds-module-template@main
-        run: bash scripts/sync-scripts.sh --ref main
+      - name: Refresh the synced files from the latest template release
+        env:
+          DEPENDABOT_TARGET_BRANCH: ${{ vars.DEPENDABOT_TARGET_BRANCH }}
+          ENABLE_DEPENDABOT_SYNC: ${{ vars.ENABLE_DEPENDABOT_SYNC }}
+          ENABLE_DEVCONTAINER_SYNC: ${{ vars.ENABLE_DEVCONTAINER_SYNC }}
+        run: bash scripts/sync-scripts.sh
       - name: Open a PR if anything changed
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          if git diff --quiet && [ -z "$(git ls-files --others --exclude-standard scripts)" ]; then
-            echo "::notice::scripts/ already current — nothing to do."
+          paths=(scripts .github/dependabot.yml .devcontainer)
+          if git diff --quiet && [ -z "$(git ls-files --others --exclude-standard "${paths[@]}")" ]; then
+            echo "::notice::Synced files already current — nothing to do."
             exit 0
           fi
           src_sha="$(sed -n 's/^commit: //p' scripts/.template-sync | head -1)"
+          src_ref="$(sed -n 's/^ref: //p' scripts/.template-sync | head -1)"
           branch="chore/sync-scripts-${src_sha:0:7}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "${branch}"
-          git add scripts
-          git commit -m "chore: sync scripts/ with mii-kds-module-template@${src_sha:0:7}"
+          git add -A -- "${paths[@]}"
+          git commit -m "chore: sync template files with mii-kds-module-template ${src_ref} (${src_sha:0:7})"
           git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "${branch}"
           {
-            printf 'The module template moved on. This refreshes the propagated tooling in `scripts/` from `mii-kds-module-template@main` (`%s`).\n\n' "${src_sha}"
+            printf 'The module template released %s. This refreshes the synced files (`scripts/`, `.github/dependabot.yml`, `.devcontainer/`, ADR 0016) from `mii-kds-module-template` (`%s`).\n\n' "${src_ref}" "${src_sha}"
             printf 'Generated by `.github/workflows/sync-scripts.yml` via `scripts/sync-scripts.sh`. Run `node --test scripts/*.test.mjs` and `node scripts/convention-check.mjs` before merging.\n'
           } > "${RUNNER_TEMP}/pr-body.md"
           # The module's default branch: `dev` is no requirement for modules (ADR 0003).
           base="$(gh api "repos/${GITHUB_REPOSITORY}" --jq .default_branch)"
           gh pr create --base "${base}" --head "${branch}" \
-            --title "chore: sync template scripts (${src_sha:0:7})" \
+            --title "chore: sync template files (${src_ref})" \
             --body-file "${RUNNER_TEMP}/pr-body.md"

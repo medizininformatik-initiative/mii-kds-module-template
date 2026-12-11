@@ -1,42 +1,51 @@
 #!/usr/bin/env bash
-# sync-scripts.sh — keep a module's scripts/ in step with the module template.
+# sync-scripts.sh — keep a module's synced files in step with the module template.
 #
 # WHY THIS EXISTS
-#   "Use this template" copies scripts/ into a new module ONCE. Nothing updates
-#   it afterwards, so every module's checker, bootstrap and publication helpers
-#   drift silently from mii-kds-module-template — a bug fixed in the template
-#   (e.g. the M6 version rule learning prerelease suffixes) never reaches the
-#   modules, and each one rediscovers it when its build turns red. This script
-#   mirrors what sync-ig-template.sh does for ig-template/: refresh from the
-#   source of truth, or fail CI when the copy has drifted.
+#   "Use this template" copies everything into a new module ONCE. Nothing updates
+#   it afterwards, so every module's checker, publication helpers, Dependabot
+#   configuration and dev container drift silently from mii-kds-module-template
+#   — a bug fixed in the template never reaches the modules, and each one
+#   rediscovers it when its build turns red. ADR 0016 names the files of the
+#   class "synced"; this script refreshes them from the latest template release,
+#   or fails CI when the copy has drifted.
 #
 # USAGE
 #   scripts/sync-scripts.sh [--ref <git-ref>] [--check]
 #     --ref <git-ref>  branch/tag/SHA of mii-kds-module-template to sync from
-#                      (default: main — modules follow RELEASED template tooling)
-#     --check          do not write; exit 1 if any propagated script differs
+#                      (default: the latest release tag vX.Y.Z — modules follow
+#                      RELEASED template tooling; main if there is no tag)
+#     --check          do not write; exit 1 if any synced file differs
 #
-#   SRC_REPO=<url>     override the template repository (default: the
-#                      medizininformatik-initiative/mii-kds-module-template clone URL)
+#   SRC_REPO=<url>                      override the template repository (default:
+#                                       the mii-kds-module-template clone URL)
+#   DEPENDABOT_TARGET_BRANCH=<branch>   target branch for .github/dependabot.yml
+#   ENABLE_DEPENDABOT_SYNC=false        leave .github/dependabot.yml alone
+#   ENABLE_DEVCONTAINER_SYNC=false      leave .devcontainer/ alone
 #
 # WHAT IS SYNCED
-#   Every file in the template's scripts/ except the TEMPLATE-ONLY tooling listed
-#   in TEMPLATE_ONLY below (self-check, demo generation, gh-pages index). Files
-#   that exist locally but not upstream are reported, never deleted. The commit
-#   the copy came from is recorded in scripts/.template-sync.
+#   - scripts/: every file except the tooling listed in TEMPLATE_ONLY below
+#     (template-only tooling and the one-time bootstrap). Files that exist
+#     locally but not upstream are reported, never deleted.
+#   - .github/dependabot.yml: the template's file. Its target branch is
+#     DEPENDABOT_TARGET_BRANCH if set, else the module's current target-branch
+#     if that branch exists, else none (Dependabot then uses the default branch;
+#     `dev` is no requirement for modules, ADR 0003).
+#   - .devcontainer/: every file.
+#   The release the copy came from is recorded in scripts/.template-sync.
 #
 #   In the template repository itself this script is a no-op (the files ARE the
 #   source); the workflow skips it there as well.
 set -euo pipefail
 
 SRC_REPO="${SRC_REPO:-https://github.com/medizininformatik-initiative/mii-kds-module-template.git}"
-REF="main"
+REF=""
 CHECK_ONLY="false"
 while [ $# -gt 0 ]; do
   case "$1" in
     --ref)   REF="${2:?--ref needs a value}"; shift 2 ;;
     --check) CHECK_ONLY="true"; shift ;;
-    -h|--help) sed -n '2,30p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,38p' "$0"; exit 0 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -60,30 +69,46 @@ case "${origin_url}" in
   *mii-kds-module-template*) echo "This is the template repository itself — scripts/ is the source, nothing to sync."; exit 0 ;;
 esac
 
+export GIT_TERMINAL_PROMPT=0
+if [ -z "${REF}" ]; then
+  REF="$(git ls-remote --tags --refs "${SRC_REPO}" 'v*' 2>/dev/null \
+    | sed 's#.*refs/tags/##' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)"
+  if [ -z "${REF}" ]; then
+    REF="main"
+    echo "::notice::No release tag in ${SRC_REPO}; syncing from main."
+  fi
+fi
+
 tmp="$(mktemp -d)"
 trap 'rm -rf "${tmp}"' EXIT
-export GIT_TERMINAL_PROMPT=0
 
 echo "Fetching ${SRC_REPO} @ ${REF} ..."
 git clone --quiet --depth 1 --branch "${REF}" "${SRC_REPO}" "${tmp}/src" 2>/dev/null \
   || { git clone --quiet "${SRC_REPO}" "${tmp}/src" && git -C "${tmp}/src" checkout --quiet "${REF}"; }
 src_sha="$(git -C "${tmp}/src" rev-parse HEAD)"
 
-drift=0; local_only=()
-while IFS= read -r rel; do
-  [ "${rel}" = ".template-sync" ] && continue # the module's own sync record
-  is_template_only "${rel}" && continue
-  src="${tmp}/src/scripts/${rel}"; dst="${repo_root}/scripts/${rel}"
+drift=0
+# Compare one file with its synced counterpart; report it (--check) or copy it.
+sync_file() {
+  local src="$1" dst="$2" rel="${2#"${repo_root}"/}"
   if [ ! -e "${dst}" ] || ! cmp -s "${src}" "${dst}"; then
     drift=$((drift+1))
     if [ "${CHECK_ONLY}" = "true" ]; then
-      [ -e "${dst}" ] && echo "  differs: scripts/${rel}" || echo "  missing: scripts/${rel}"
+      if [ -e "${dst}" ]; then echo "  differs: ${rel}"; else echo "  missing: ${rel}"; fi
     else
-      mkdir -p "$(dirname "${dst}")"; cp -p "${src}" "${dst}"; echo "  updated: scripts/${rel}"
+      mkdir -p "$(dirname "${dst}")"; cp -p "${src}" "${dst}"; echo "  updated: ${rel}"
     fi
   fi
+}
+
+# --- scripts/ -----------------------------------------------------------------
+while IFS= read -r rel; do
+  [ "${rel}" = ".template-sync" ] && continue # the module's own sync record
+  is_template_only "${rel}" && continue
+  sync_file "${tmp}/src/scripts/${rel}" "${repo_root}/scripts/${rel}"
 done < <(cd "${tmp}/src/scripts" && find . -type f | sed 's#^\./##' | sort)
 
+local_only=()
 while IFS= read -r rel; do
   [ "${rel}" = ".template-sync" ] && continue
   is_template_only "${rel}" && continue
@@ -93,13 +118,44 @@ if [ ${#local_only[@]} -gt 0 ]; then
   echo "Present locally but not in the template (left untouched): ${local_only[*]}"
 fi
 
+# --- .github/dependabot.yml -----------------------------------------------------
+branch_exists() {
+  local b="$1"
+  git -C "${repo_root}" show-ref --verify --quiet "refs/heads/${b}" \
+    || git -C "${repo_root}" show-ref --verify --quiet "refs/remotes/origin/${b}" \
+    || git -C "${repo_root}" ls-remote --exit-code --heads origin "${b}" >/dev/null 2>&1
+}
+if [ "${ENABLE_DEPENDABOT_SYNC:-true}" != "false" ] && [ -f "${tmp}/src/.github/dependabot.yml" ]; then
+  dst="${repo_root}/.github/dependabot.yml"
+  target="${DEPENDABOT_TARGET_BRANCH:-}"
+  if [ -z "${target}" ] && [ -f "${dst}" ]; then
+    current="$(sed -nE 's/^[[:space:]]+target-branch:[[:space:]]*"?([^"#[:space:]]+).*/\1/p' "${dst}" | head -1)"
+    if [ -n "${current}" ] && branch_exists "${current}"; then target="${current}"; fi
+  fi
+  rendered="${tmp}/dependabot.yml"
+  if [ -n "${target}" ]; then
+    sed -E "s/^([[:space:]]*#?[[:space:]]*target-branch:)[[:space:]]*[^[:space:]#]+/\1 ${target}/" \
+      "${tmp}/src/.github/dependabot.yml" > "${rendered}"
+  else
+    sed -E '/^[[:space:]]*#?[[:space:]]*target-branch:/d' "${tmp}/src/.github/dependabot.yml" > "${rendered}"
+  fi
+  sync_file "${rendered}" "${dst}"
+fi
+
+# --- .devcontainer/ -------------------------------------------------------------
+if [ "${ENABLE_DEVCONTAINER_SYNC:-true}" != "false" ] && [ -d "${tmp}/src/.devcontainer" ]; then
+  while IFS= read -r rel; do
+    sync_file "${tmp}/src/.devcontainer/${rel}" "${repo_root}/.devcontainer/${rel}"
+  done < <(cd "${tmp}/src/.devcontainer" && find . -type f | sed 's#^\./##' | sort)
+fi
+
 if [ "${CHECK_ONLY}" = "true" ]; then
   if [ "${drift}" -eq 0 ]; then
-    echo "scripts/ is in sync with ${SRC_REPO}@${REF} (${src_sha})."
+    echo "Synced files are in sync with ${SRC_REPO}@${REF} (${src_sha})."
     exit 0
   fi
-  echo "::error::scripts/ has DRIFTED from ${SRC_REPO}@${REF} (${src_sha}) in ${drift} file(s)."
-  echo "Run scripts/sync-scripts.sh to refresh it."
+  echo "::error::Synced files have DRIFTED from ${SRC_REPO}@${REF} (${src_sha}) in ${drift} file(s)."
+  echo "Run scripts/sync-scripts.sh to refresh them."
   exit 1
 fi
 
