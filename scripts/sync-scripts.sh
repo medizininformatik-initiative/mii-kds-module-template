@@ -102,7 +102,12 @@ sync_file() {
     if [ "${CHECK_ONLY}" = "true" ]; then
       if [ -e "${dst}" ]; then echo "  differs: ${rel}"; else echo "  missing: ${rel}"; fi
     else
-      mkdir -p "$(dirname "${dst}")"; cp -p "${src}" "${dst}"; echo "  updated: ${rel}"
+      # Write a new file and rename it over the old one: this script is among
+      # the synced files, and bash reads a running script as it goes, so
+      # rewriting it in place would make the run continue in the new text.
+      mkdir -p "$(dirname "${dst}")"
+      cp -p "${src}" "${dst}.sync-tmp" && mv -f "${dst}.sync-tmp" "${dst}"
+      echo "  updated: ${rel}"
     fi
   fi
 }
@@ -129,7 +134,7 @@ branch_exists() {
   local b="$1"
   git -C "${repo_root}" show-ref --verify --quiet "refs/heads/${b}" \
     || git -C "${repo_root}" show-ref --verify --quiet "refs/remotes/origin/${b}" \
-    || git -C "${repo_root}" ls-remote --exit-code --heads origin "${b}" >/dev/null 2>&1
+    || git -C "${repo_root}" ls-remote --exit-code origin "refs/heads/${b}" >/dev/null 2>&1
 }
 if [ "${ENABLE_DEPENDABOT_SYNC:-true}" != "false" ] && [ -f "${tmp}/src/.github/dependabot.yml" ]; then
   dst="${repo_root}/.github/dependabot.yml"
@@ -172,5 +177,11 @@ if [ "${CHECK_ONLY}" = "true" ]; then
   exit 1
 fi
 
-printf 'source: %s\nref: %s\ncommit: %s\nsynced: %s\n' "${SRC_REPO}" "${REF}" "${src_sha}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "${repo_root}/scripts/.template-sync"
+# Rewrite the record only when the source changed: a new date alone would
+# open a sync pull request every week.
+record="$(printf 'source: %s\nref: %s\ncommit: %s' "${SRC_REPO}" "${REF}" "${src_sha}")"
+record_file="${repo_root}/scripts/.template-sync"
+if [ ! -f "${record_file}" ] || [ "$(grep -v '^synced: ' "${record_file}")" != "${record}" ]; then
+  printf '%s\nsynced: %s\n' "${record}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "${record_file}"
+fi
 echo "Synced ${drift} file(s) from ${SRC_REPO}@${REF} (${src_sha}); recorded in scripts/.template-sync."

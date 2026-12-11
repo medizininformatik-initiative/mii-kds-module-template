@@ -185,3 +185,51 @@ test("without a release tag the sync fails instead of falling back to main", () 
   assert.ok(!existsSync(join(mod, "scripts/.template-sync")));
   rmSync(root, { recursive: true, force: true });
 });
+
+test("a sync that replaces its own running script finishes", () => {
+  const { root, src, mod } = fixture();
+  // A release whose sync-scripts.sh differs from the module's running copy;
+  // the padding shifts every byte, as any real change to the script does.
+  const file = join(src, "scripts/sync-scripts.sh");
+  const [shebang, ...rest] = readFileSync(file, "utf8").split("\n");
+  writeFileSync(file, [shebang, ...Array(200).fill("# padding of the next release"), ...rest].join("\n"));
+  commitAll(src, "release");
+  git(["tag", "v0.0.2"], src);
+  const out = execFileSync("bash", [join(mod, "scripts/sync-scripts.sh")], {
+    cwd: mod, env: { ...process.env, SRC_REPO: src }, encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"], timeout: 60000,
+  });
+  assert.match(out, /updated: scripts\/sync-scripts\.sh/);
+  assert.equal(out.match(/^Synced /gm)?.length, 1);
+  assert.match(readFileSync(join(mod, "scripts/.template-sync"), "utf8"), /^ref: v0\.0\.2$/m);
+  rmSync(root, { recursive: true, force: true });
+});
+
+test("a sync from the same release leaves the sync record alone", () => {
+  const { root, src, mod } = fixture();
+  sh([], mod, { SRC_REPO: src });
+  const record = join(mod, "scripts/.template-sync");
+  const old = readFileSync(record, "utf8").replace(/^synced: .*$/m, "synced: 2000-01-01T00:00:00Z");
+  writeFileSync(record, old);
+  sh([], mod, { SRC_REPO: src }); // nothing changed: no new date, no weekly sync PR
+  assert.equal(readFileSync(record, "utf8"), old);
+  rmSync(root, { recursive: true, force: true });
+});
+
+test("dependabot.yml: a target branch counts only as an exact branch name on origin", () => {
+  const { root, src, mod } = fixture();
+  mkdirSync(join(src, ".github"));
+  writeFileSync(join(src, ".github/dependabot.yml"), DEPENDABOT);
+  commitAll(src, "dependabot");
+  // origin has dev/v2024 but no v2024
+  const origin = join(root, "origin.git");
+  git(["init", "-q", "--bare", origin], root);
+  commitAll(mod, "seed");
+  git(["remote", "add", "origin", origin], mod);
+  git(["push", "-q", "origin", "HEAD:refs/heads/dev/v2024"], mod);
+  mkdirSync(join(mod, ".github"));
+  writeFileSync(join(mod, ".github/dependabot.yml"), DEPENDABOT.replace(/dev/g, "v2024"));
+  sh(["--ref", "main"], mod, { SRC_REPO: src });
+  assert.doesNotMatch(readFileSync(join(mod, ".github/dependabot.yml"), "utf8"), /target-branch/);
+  rmSync(root, { recursive: true, force: true });
+});
