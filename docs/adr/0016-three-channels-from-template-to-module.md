@@ -24,7 +24,7 @@ The IG template is a separate way in: `ig.ini` loads it by URL, unpinned, as the
   | Class | Files | How they reach a module |
   |---|---|---|
   | Called | all workflows: build, validation, release, publication, and the small ones (convention check, security scan, dependency check, gh-pages cleanup, syncs) | reusable workflows; the module keeps thin callers pinned to a release (0006) |
-  | Synced | `scripts/`, `.github/dependabot.yml` (without `target-branch`, so Dependabot targets the default branch; the repository variable `DEPENDABOT_TARGET_BRANCH` sets another branch), `.devcontainer/` | overwritten from the latest release tag, never edited in the module; a documented exception opts out through a repository variable |
+  | Synced | `scripts/`, `.github/dependabot.yml` (target branch: the repository variable `DEPENDABOT_TARGET_BRANCH`, else an existing `target-branch` whose branch exists, else the default branch; see `docs/workflows.md`), `.devcontainer/` | overwritten from the latest release tag, never edited in the module; a documented exception opts out through a repository variable |
   | Scaffold | `sushi-config.yaml`, `ig.ini`, `input/`, `.gitignore`, `CODEOWNERS`, issue templates, `.github/fhir-settings.json` | copied once, maintained by hand; content every module needs (such as `.env` in `.gitignore`) is checked by the convention check |
 
 - **Synced files follow the latest release tag**, not `main`, and stay compatible with the workflow releases modules still pin: they tolerate missing inputs and read old and new formats. A reusable workflow that calls a synced script tolerates its absence.
