@@ -29,7 +29,7 @@ and that validate.
    InstanceOf: MII_PR_{{MODULE_NAME}}_Patient
    Usage: #example
    Title: "Example: minimal conformant patient"
-   Description: "Kleinstes konformes Beispiel …"
+   Description: "Smallest conformant example …"
    * insert TestDataLabel
    * name.family = "Mustermann-Testpatient"
    ```
@@ -41,6 +41,10 @@ and that validate.
    every extension your module defines.
 4. Explain the example where it needs explaining — either in its `Description:`
    or in the profile's notes file (see [render profiles](render-profiles.md)).
+   `Title:` and `Description:` are English (the default language); the German
+   text goes into the IG catalogue `input/translations/de/ImplementationGuide-<ig-id>.po`.
+   The [`artifact-texts`](../../skills/artifact-texts/SKILL.md) skill has the
+   conventions (unique titles, parent example, translation) and a check.
 5. Build and open the profile page: your example is listed under **Examples**.
 
 ## Expected result
