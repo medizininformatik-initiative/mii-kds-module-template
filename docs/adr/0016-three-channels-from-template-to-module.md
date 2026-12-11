@@ -8,10 +8,10 @@
 [0006](0006-thin-callers-and-updates.md) pins a module's callers to a template release and rejects copy-and-sync for workflows. In practice the template reaches a module through three channels, and only the first is recorded:
 
 1. **Called:** reusable workflows, pinned by the callers and raised by Dependabot.
-2. **Synced:** `scripts/`, refreshed by `sync-scripts.yml` from `main` ([#67](https://github.com/medizininformatik-initiative/mii-kds-module-template/pull/67)), the state approved for release ([0003](0003-release-gate-and-back-merge.md)). Until the release commit lands, `main` can be ahead of the last tag.
+2. **Synced:** `scripts/`, refreshed weekly by `sync-scripts.yml` from `main`, the state approved for release ([0003](0003-release-gate-and-back-merge.md)). Until the release commit lands, `main` can be ahead of the last tag.
 3. **Scaffold:** `sushi-config.yaml`, `ig.ini`, `input/` and other files a module owns, copied once and never updated.
 
-A module that has not raised its pin therefore runs older workflows with newer scripts. The template already copes with this: `ci_build.yml` calls the module's scripts only if they exist, and [#54](https://github.com/medizininformatik-initiative/mii-kds-module-template/pull/54) lets its script read the old and the new release asset name. Scaffold changes, however, reach only new modules ([#99](https://github.com/medizininformatik-initiative/mii-kds-module-template/pull/99)–[#101](https://github.com/medizininformatik-initiative/mii-kds-module-template/pull/101)).
+A module that has not raised its pin therefore runs older workflows with newer scripts. The template already copes with this: `ci_build.yml` calls the module's scripts only if they exist. Scaffold changes, however, reach only new modules; existing modules would have to apply them by hand, and nothing tells them to.
 
 The IG template is a separate way in: `ig.ini` loads it by URL, unpinned, as the deliberate exception recorded in [0004](0004-ig-template-by-url-with-vendored-fallback.md). This ADR does not change that.
 
@@ -31,7 +31,7 @@ The IG template is a separate way in: `ig.ini` loads it by URL, unpinned, as the
 
 ## Evidence
 
-[#67](https://github.com/medizininformatik-initiative/mii-kds-module-template/pull/67); the existence checks in `ci_build.yml`; [#54](https://github.com/medizininformatik-initiative/mii-kds-module-template/pull/54); [#99](https://github.com/medizininformatik-initiative/mii-kds-module-template/pull/99)–[#101](https://github.com/medizininformatik-initiative/mii-kds-module-template/pull/101); CI rollout to 17 modules, December 2026.
+[#67](https://github.com/medizininformatik-initiative/mii-kds-module-template/pull/67) (`sync-scripts`); the existence checks in `ci_build.yml`; open on 2026-12-11: [#54](https://github.com/medizininformatik-initiative/mii-kds-module-template/pull/54) (a script reads the old and the new release asset name), [#99](https://github.com/medizininformatik-initiative/mii-kds-module-template/pull/99), [#100](https://github.com/medizininformatik-initiative/mii-kds-module-template/pull/100) and [#101](https://github.com/medizininformatik-initiative/mii-kds-module-template/pull/101) (scaffold changes that reach only new modules); CI rollout to 17 modules, December 2026.
 
 ## Revisit when
 

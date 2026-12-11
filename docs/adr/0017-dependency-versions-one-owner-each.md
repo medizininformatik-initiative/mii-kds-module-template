@@ -5,7 +5,7 @@
 
 ## Context
 
-All modules of a KDS cycle are meant to build on the same versions, but each pins them in its own `sushi-config.yaml`. On 2026-12-11 the active repositories pinned three different meta lines and three different `de.basisprofil.r4` versions. The weekly dependency report compared each pin with the newest upstream release and proposed versions that contradicted the pinned meta ([kerndatensatzmodul-labor#111](https://github.com/medizininformatik-initiative/kerndatensatzmodul-labor/issues/111)); the template itself still pinned the 2026 cycle; and requirements were taken from unreleased branches, which the published packages did not match yet.
+All modules of a KDS cycle are meant to build on the same versions, but each pins them in its own `sushi-config.yaml`. On 2026-12-11 the active repositories pinned three different meta lines and three different `de.basisprofil.r4` versions. The weekly dependency report compared each pin with the newest upstream release and proposed versions that contradicted the pinned meta, among them meta 2026.0.0 as an update from 2027.0.0-ballot; the template itself still pinned the 2026 cycle; and requirements were taken from unreleased branches, which the published packages did not match yet.
 
 ## Decision
 
@@ -32,7 +32,7 @@ All modules of a KDS cycle are meant to build on the same versions, but each pin
 
 ## Evidence
 
-Survey of the active KDS repositories, 2026-12-11; [kerndatensatzmodul-labor#111](https://github.com/medizininformatik-initiative/kerndatensatzmodul-labor/issues/111); [#103](https://github.com/medizininformatik-initiative/mii-kds-module-template/pull/103); kerndatensatz-meta [#296](https://github.com/medizininformatik-initiative/kerndatensatz-meta/pull/296)–[#299](https://github.com/medizininformatik-initiative/kerndatensatz-meta/pull/299), kerndatensatz-basis [#112](https://github.com/medizininformatik-initiative/kerndatensatz-basis/pull/112).
+Survey of the active KDS repositories, 2026-12-11; [kerndatensatzmodul-labor#111](https://github.com/medizininformatik-initiative/kerndatensatzmodul-labor/issues/111) (dependency report of the laboratory module); [kerndatensatz-meta#296](https://github.com/medizininformatik-initiative/kerndatensatz-meta/pull/296), [kerndatensatz-meta#297](https://github.com/medizininformatik-initiative/kerndatensatz-meta/pull/297), [kerndatensatz-meta#298](https://github.com/medizininformatik-initiative/kerndatensatz-meta/pull/298), [kerndatensatz-meta#299](https://github.com/medizininformatik-initiative/kerndatensatz-meta/pull/299) (THO, Extensions Pack, SNOMED CT edition and CRMI in meta); [kerndatensatz-basis#112](https://github.com/medizininformatik-initiative/kerndatensatz-basis/pull/112) (base aligned with meta); open on 2026-12-11: [#103](https://github.com/medizininformatik-initiative/mii-kds-module-template/pull/103) (SemVer order of pre-releases).
 
 ## Revisit when
 
