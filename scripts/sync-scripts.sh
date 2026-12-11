@@ -140,7 +140,14 @@ if [ "${ENABLE_DEPENDABOT_SYNC:-true}" != "false" ] && [ -f "${tmp}/src/.github/
   fi
   rendered="${tmp}/dependabot.yml"
   if [ -n "${target}" ]; then
-    sed -E "s/^([[:space:]]*#?[[:space:]]*target-branch:)[[:space:]]*[^[:space:]#]+/\1 ${target}/" \
+    # A branch name may hold `/` (release/2027): reject what git does not accept
+    # as a branch name, and escape what sed reads in a replacement.
+    if ! git check-ref-format --branch "${target}" >/dev/null 2>&1; then
+      echo "::error::'${target}' is not a valid branch name for the Dependabot target branch."
+      exit 1
+    fi
+    target_sed="$(printf '%s' "${target}" | sed 's/[&|]/\\&/g')"
+    sed -E "s|^([[:space:]]*#?[[:space:]]*target-branch:)[[:space:]]*[^[:space:]#]+|\1 ${target_sed}|" \
       "${tmp}/src/.github/dependabot.yml" > "${rendered}"
   else
     sed -E '/^[[:space:]]*#?[[:space:]]*target-branch:/d' "${tmp}/src/.github/dependabot.yml" > "${rendered}"

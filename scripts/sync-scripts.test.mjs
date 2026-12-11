@@ -138,6 +138,15 @@ test("dependabot.yml: variable, else an existing target branch that exists, else
   // the variable wins
   sh(["--ref", "main"], mod, { SRC_REPO: src, DEPENDABOT_TARGET_BRANCH: "develop" });
   assert.match(readFileSync(dst, "utf8"), /^    target-branch: develop # updates land/m);
+  // a branch name with a slash is written as it is; an invalid name is an error
+  sh(["--ref", "main"], mod, { SRC_REPO: src, DEPENDABOT_TARGET_BRANCH: "release/2027" });
+  assert.match(readFileSync(dst, "utf8"), /^    target-branch: release\/2027 # updates land/m);
+  assert.match(readFileSync(dst, "utf8"), /^  #   target-branch: release\/2027$/m);
+  assert.throws(
+    () => sh(["--ref", "main"], mod, { SRC_REPO: src, DEPENDABOT_TARGET_BRANCH: "no branch" }),
+    (e) => /not a valid branch name/.test(String(e.stdout)),
+  );
+  sh(["--ref", "main"], mod, { SRC_REPO: src, DEPENDABOT_TARGET_BRANCH: "develop" });
   // an existing target-branch is kept when the module has that branch ...
   commitAll(mod, "seed");
   git(["branch", "dev"], mod);
