@@ -5,9 +5,11 @@
 # IG templates (de.medizininformatikinitiative.template / fhir2.base.template)
 # — those are watched by layer B (.github/workflows/dependency-check.yml).
 # See docs/maintenance.md. Modules receive this file through the sync
-# (scripts/sync-scripts.sh, ADR 0016); the sync sets their own target branch
-# (DEPENDABOT_TARGET_BRANCH, else an existing target-branch whose branch
-# exists, else none: the default branch).
+# (scripts/sync-scripts.sh, ADR 0016); the sync keeps their own target-branch
+# and leaves out the part marked "template repository only". The
+# target-branch names the integration branch and is mandatory in a module:
+# Dependabot and the sync jobs both open their pull requests there
+# (docs/workflows.md).
 #
 # There is no vars.ENABLE_* toggle for Dependabot: it is switched by this
 # file's presence and the repository's Dependabot settings, not by a job `if:`.
@@ -46,6 +48,10 @@ updates:
       day: monday
     target-branch: dev
 
+  # >>> template repository only
+  # Not in modules: .devcontainer/ is a synced file there (ADR 0016), so a
+  # Dependabot PR would change a file the next sync overwrites. Modules get
+  # feature updates with the sync.
   # Dev container (.devcontainer/devcontainer.json). It is image-only — no
   # Dockerfile — so the `docker` ecosystem (which reads Dockerfiles) would
   # find nothing; the `devcontainers` ecosystem is the right one. It updates
@@ -59,6 +65,7 @@ updates:
       interval: weekly
       day: monday
     target-branch: dev
+  # <<< template repository only
 
   # bundler — enable when a Gemfile (Jekyll) is committed at the repo root.
   # - package-ecosystem: bundler

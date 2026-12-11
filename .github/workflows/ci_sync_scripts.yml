@@ -8,7 +8,7 @@
 #            the pin (ADR 0006).
 #            It refreshes the files of the class "synced" (scripts/,
 #            .github/dependabot.yml, .devcontainer/) from the latest template
-#            release and opens a PR against the default branch when they drift
+#            release and opens a PR against the module's integration branch when they drift
 #            (schedule, workflow_dispatch), and fails a pull request whose copy
 #            is stale (pull_request: check only, never writes).
 #
@@ -20,10 +20,15 @@
 #                sync:
 #                  uses: medizininformatik-initiative/mii-kds-module-template/.github/workflows/ci_sync_scripts.yml@<commit-SHA> # vX.Y.Z
 #
+# Input (optional): template-ref — a tag, branch or commit of this repository to
+#            sync from instead of the latest release, to try a sync before its
+#            release.
+#
 # Everything else is read from the CALLER's repository: vars.ENABLE_SCRIPT_SYNC
 # ('false' skips), ENABLE_DEPENDABOT_SYNC / ENABLE_DEVCONTAINER_SYNC ('false'
-# leaves that file alone), DEPENDABOT_TARGET_BRANCH (docs/workflows.md). No
-# secrets: the GITHUB_TOKEN suffices.
+# leaves that file alone), and the integration branch: the target-branch in
+# the module's .github/dependabot.yml, which is mandatory (docs/workflows.md).
+# No secrets: the GITHUB_TOKEN suffices.
 #
 # Robust against older modules: the sync job always runs scripts/sync-scripts.sh
 # of the latest template release (an older copy may stop half-way when it
@@ -34,10 +39,19 @@ name: Sync template scripts (reusable)
 
 on:
   workflow_call:
+    inputs:
+      template-ref:
+        description: Tag, branch or commit of mii-kds-module-template to sync from. Empty = the latest release. For trying a sync before its release.
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: write # push the sync branch
   pull-requests: write # open the sync PR
+
+env:
+  TEMPLATE_REF: ${{ inputs.template-ref }}
 
 jobs:
   check:
@@ -55,8 +69,8 @@ jobs:
           set -euo pipefail
           if [ ! -f scripts/sync-scripts.sh ]; then
             repo="medizininformatik-initiative/mii-kds-module-template"
-            tag="$(git ls-remote --tags --refs "https://github.com/${repo}.git" 'v*' \
-              | sed 's#.*refs/tags/##' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)"
+            tag="${TEMPLATE_REF:-$(git ls-remote --tags --refs "https://github.com/${repo}.git" 'v*' \
+              | sed 's#.*refs/tags/##' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)}"
             if [ -z "${tag}" ]; then
               echo "::error::Cannot resolve the latest release of ${repo}."
               exit 1
@@ -68,10 +82,13 @@ jobs:
           fi
       - name: Check the synced files against the latest template release
         env:
-          DEPENDABOT_TARGET_BRANCH: ${{ vars.DEPENDABOT_TARGET_BRANCH }}
           ENABLE_DEPENDABOT_SYNC: ${{ vars.ENABLE_DEPENDABOT_SYNC }}
           ENABLE_DEVCONTAINER_SYNC: ${{ vars.ENABLE_DEVCONTAINER_SYNC }}
-        run: bash scripts/sync-scripts.sh --check
+        run: |
+          set -euo pipefail
+          args=(--check)
+          if [ -n "${TEMPLATE_REF}" ]; then args+=(--ref "${TEMPLATE_REF}"); fi
+          bash scripts/sync-scripts.sh "${args[@]}"
 
   sync:
     if: ${{ vars.ENABLE_SCRIPT_SYNC != 'false' && github.event_name != 'pull_request' && github.repository != 'medizininformatik-initiative/mii-kds-module-template' }}
@@ -81,6 +98,39 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Switch to the integration branch
+        id: base
+        # The schedule runs on the default branch; the module's integration
+        # branch is the target-branch its .github/dependabot.yml records (read
+        # here, on the branch the run started on). The job moves to that branch,
+        # syncs there and opens its pull request against it.
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ENABLE_DEPENDABOT_SYNC: ${{ vars.ENABLE_DEPENDABOT_SYNC }}
+        run: |
+          set -euo pipefail
+          base=""
+          if [ -f .github/dependabot.yml ]; then
+            base="$(sed -nE 's/^[[:space:]]+target-branch:[[:space:]]*"?([^"#[:space:]]+).*/\1/p' .github/dependabot.yml | head -1)"
+          fi
+          if [ -z "${base}" ]; then
+            if [ "${ENABLE_DEPENDABOT_SYNC}" = "false" ]; then
+              base="$(gh api "repos/${GITHUB_REPOSITORY}" --jq .default_branch)"
+              echo "::notice::No target-branch in .github/dependabot.yml and its sync is switched off: syncing on the default branch ${base}."
+            else
+              echo "::error::No integration branch: .github/dependabot.yml has no target-branch. Run 'bash scripts/sync-scripts.sh --integration-branch <branch>' once in a pull request (docs/workflows.md); the default branch is a valid choice."
+              exit 1
+            fi
+          fi
+          if ! git check-ref-format --branch "${base}" >/dev/null 2>&1 \
+            || ! gh api "repos/${GITHUB_REPOSITORY}/branches/${base}" --silent 2>/dev/null; then
+            echo "::error::The integration branch '${base}' (target-branch in .github/dependabot.yml) does not exist in this repository."
+            exit 1
+          fi
+          git fetch --quiet --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "refs/heads/${base}"
+          git checkout --quiet -B "${base}" FETCH_HEAD
+          echo "branch=${base}" >> "${GITHUB_OUTPUT}"
+          echo "::notice::Syncing on ${base}."
       - name: Take sync-scripts.sh from the latest template release
         # Always the release's copy, not the module's: a module that never
         # synced has none, and a copy from before v1.0.0 rewrites itself in
@@ -88,8 +138,8 @@ jobs:
         run: |
           set -euo pipefail
           repo="medizininformatik-initiative/mii-kds-module-template"
-          tag="$(git ls-remote --tags --refs "https://github.com/${repo}.git" 'v*' \
-            | sed 's#.*refs/tags/##' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)"
+          tag="${TEMPLATE_REF:-$(git ls-remote --tags --refs "https://github.com/${repo}.git" 'v*' \
+            | sed 's#.*refs/tags/##' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)}"
           if [ -z "${tag}" ]; then
             echo "::error::Cannot resolve the latest release of ${repo}."
             exit 1
@@ -100,13 +150,21 @@ jobs:
           echo "::notice::scripts/sync-scripts.sh taken from the module template (${tag})."
       - name: Refresh the synced files from the latest template release
         env:
-          DEPENDABOT_TARGET_BRANCH: ${{ vars.DEPENDABOT_TARGET_BRANCH }}
           ENABLE_DEPENDABOT_SYNC: ${{ vars.ENABLE_DEPENDABOT_SYNC }}
           ENABLE_DEVCONTAINER_SYNC: ${{ vars.ENABLE_DEVCONTAINER_SYNC }}
-        run: bash scripts/sync-scripts.sh
+          INTEGRATION_BRANCH: ${{ steps.base.outputs.branch }}
+        run: |
+          set -euo pipefail
+          # The branch read before the switch is the one written: the copy of
+          # .github/dependabot.yml on the integration branch may differ.
+          args=()
+          if [ "${ENABLE_DEPENDABOT_SYNC}" != "false" ]; then args+=(--integration-branch "${INTEGRATION_BRANCH}"); fi
+          if [ -n "${TEMPLATE_REF}" ]; then args+=(--ref "${TEMPLATE_REF}"); fi
+          bash scripts/sync-scripts.sh "${args[@]}"
       - name: Open a PR if anything changed
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BASE: ${{ steps.base.outputs.branch }}
         run: |
           set -euo pipefail
           paths=(scripts .github/dependabot.yml .devcontainer)
@@ -145,8 +203,7 @@ jobs:
             printf 'The module template released %s. This refreshes the synced files (`scripts/`, `.github/dependabot.yml`, `.devcontainer/`, ADR 0016) from `mii-kds-module-template` (`%s`).\n\n' "${src_ref}" "${src_sha}"
             printf 'Generated by the reusable `ci_sync_scripts.yml` of mii-kds-module-template (called from `.github/workflows/sync-scripts.yml`) via `scripts/sync-scripts.sh`. Run `node --test scripts/*.test.mjs` and `node scripts/convention-check.mjs` before merging.\n'
           } > "${RUNNER_TEMP}/pr-body.md"
-          # The module's default branch: `dev` is no requirement for modules (ADR 0003).
-          base="$(gh api "repos/${GITHUB_REPOSITORY}" --jq .default_branch)"
-          gh pr create --base "${base}" --head "${branch}" \
+          # Against the module's integration branch (see "Switch to the integration branch").
+          gh pr create --base "${BASE}" --head "${branch}" \
             --title "chore: sync template files (${src_ref})" \
             --body-file "${RUNNER_TEMP}/pr-body.md"

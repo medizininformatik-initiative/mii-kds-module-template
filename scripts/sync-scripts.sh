@@ -11,16 +11,20 @@
 #   or fails CI when the copy has drifted.
 #
 # USAGE
-#   scripts/sync-scripts.sh [--ref <git-ref>] [--check]
+#   scripts/sync-scripts.sh [--ref <git-ref>] [--integration-branch <branch>] [--check]
 #     --ref <git-ref>  branch/tag/SHA of mii-kds-module-template to sync from
 #                      (default: the latest release tag vX.Y.Z — modules follow
 #                      RELEASED template tooling; without one the sync fails
 #                      rather than fall back to unreleased main)
+#     --integration-branch <branch>
+#                      the branch the module integrates on; written as
+#                      target-branch into .github/dependabot.yml. Needed once,
+#                      when the module's file has no target-branch yet, and to
+#                      change it
 #     --check          do not write; exit 1 if any synced file differs
 #
 #   SRC_REPO=<url>                      override the template repository (default:
 #                                       the mii-kds-module-template clone URL)
-#   DEPENDABOT_TARGET_BRANCH=<branch>   target branch for .github/dependabot.yml
 #   ENABLE_DEPENDABOT_SYNC=false        leave .github/dependabot.yml alone
 #   ENABLE_DEVCONTAINER_SYNC=false      leave .devcontainer/ alone
 #
@@ -31,10 +35,14 @@
 #     exception: a file the template has retired (scripts/retired-files.txt)
 #     is removed when the module's copy is byte-identical to a version the
 #     template shipped; a changed copy is only reported.
-#   - .github/dependabot.yml: the template's file. Its target branch is
-#     DEPENDABOT_TARGET_BRANCH if set, else the module's current target-branch
-#     if that branch exists, else none (Dependabot then uses the default branch;
-#     `dev` is no requirement for modules, ADR 0003).
+#   - .github/dependabot.yml: the template's file, with the module's own
+#     target-branch. That line names the module's integration branch and is
+#     mandatory, also when it is the default branch (`dev` is no requirement for
+#     modules, ADR 0003): Dependabot opens its pull requests there, and the sync
+#     workflow works on that branch and opens its pull request against it. The
+#     sync keeps the line; without one, or with a branch that does not exist, it
+#     stops instead of guessing. The part between the markers "template
+#     repository only" is left out.
 #   - .devcontainer/: every file.
 #   The release the copy came from is recorded in scripts/.template-sync.
 #
@@ -45,11 +53,13 @@ set -euo pipefail
 SRC_REPO="${SRC_REPO:-https://github.com/medizininformatik-initiative/mii-kds-module-template.git}"
 REF=""
 CHECK_ONLY="false"
+INTEGRATION_BRANCH=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --ref)   REF="${2:?--ref needs a value}"; shift 2 ;;
+    --integration-branch) INTEGRATION_BRANCH="${2:?--integration-branch needs a value}"; shift 2 ;;
     --check) CHECK_ONLY="true"; shift ;;
-    -h|--help) sed -n '2,38p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,50p' "$0"; exit 0 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -95,6 +105,44 @@ echo "Fetching ${SRC_REPO} @ ${REF} ..."
 git clone --quiet --depth 1 --branch "${REF}" "${SRC_REPO}" "${tmp}/src" 2>/dev/null \
   || { git clone --quiet "${SRC_REPO}" "${tmp}/src" && git -C "${tmp}/src" checkout --quiet "${REF}"; }
 src_sha="$(git -C "${tmp}/src" rev-parse HEAD)"
+
+# --- the module's integration branch ---------------------------------------------
+# Decided before anything is written: --integration-branch, else the
+# target-branch the module's .github/dependabot.yml already records. No guess:
+# a module without one is told how to set it.
+branch_exists() {
+  local b="$1"
+  git -C "${repo_root}" show-ref --verify --quiet "refs/heads/${b}" \
+    || git -C "${repo_root}" show-ref --verify --quiet "refs/remotes/origin/${b}" \
+    || git -C "${repo_root}" ls-remote --exit-code origin "refs/heads/${b}" >/dev/null 2>&1
+}
+sync_dependabot="false"
+target=""
+if [ "${ENABLE_DEPENDABOT_SYNC:-true}" != "false" ] && [ -f "${tmp}/src/.github/dependabot.yml" ]; then
+  sync_dependabot="true"
+  target="${INTEGRATION_BRANCH}"
+  if [ -z "${target}" ] && [ -f "${repo_root}/.github/dependabot.yml" ]; then
+    target="$(sed -nE 's/^[[:space:]]+target-branch:[[:space:]]*"?([^"#[:space:]]+).*/\1/p' "${repo_root}/.github/dependabot.yml" | head -1)"
+  fi
+  if [ -z "${target}" ]; then
+    echo "::error::No integration branch: .github/dependabot.yml has no target-branch."
+    echo "Run the sync once with the branch this module integrates on, for example"
+    echo "  bash scripts/sync-scripts.sh --integration-branch main"
+    echo "and commit the result. The default branch is a valid choice."
+    exit 1
+  fi
+  # A branch name may hold a slash (release/2027): reject what git does not accept.
+  if ! git check-ref-format --branch "${target}" >/dev/null 2>&1; then
+    echo "::error::'${target}' is not a valid branch name for the integration branch."
+    exit 1
+  fi
+  # A --check only compares; the write run makes sure the branch is there.
+  if [ "${CHECK_ONLY}" != "true" ] && ! branch_exists "${target}"; then
+    echo "::error::The integration branch '${target}' (target-branch in .github/dependabot.yml) does not exist in this repository."
+    echo "Create it, or set another one: bash scripts/sync-scripts.sh --integration-branch <branch>"
+    exit 1
+  fi
+fi
 
 drift=0
 # Compare one file with its synced counterpart; report it (--check) or copy it.
@@ -156,34 +204,19 @@ if [ ${#local_only[@]} -gt 0 ]; then
 fi
 
 # --- .github/dependabot.yml -----------------------------------------------------
-branch_exists() {
-  local b="$1"
-  git -C "${repo_root}" show-ref --verify --quiet "refs/heads/${b}" \
-    || git -C "${repo_root}" show-ref --verify --quiet "refs/remotes/origin/${b}" \
-    || git -C "${repo_root}" ls-remote --exit-code origin "refs/heads/${b}" >/dev/null 2>&1
-}
-if [ "${ENABLE_DEPENDABOT_SYNC:-true}" != "false" ] && [ -f "${tmp}/src/.github/dependabot.yml" ]; then
-  dst="${repo_root}/.github/dependabot.yml"
-  target="${DEPENDABOT_TARGET_BRANCH:-}"
-  if [ -z "${target}" ] && [ -f "${dst}" ]; then
-    current="$(sed -nE 's/^[[:space:]]+target-branch:[[:space:]]*"?([^"#[:space:]]+).*/\1/p' "${dst}" | head -1)"
-    if [ -n "${current}" ] && branch_exists "${current}"; then target="${current}"; fi
-  fi
+if [ "${sync_dependabot}" = "true" ]; then
+  # Entries that only make sense in the template repository (Dependabot on the
+  # dev container, which is a synced file in a module) are marked there.
+  module_source="${tmp}/dependabot.module.yml"
+  sed '/^[[:space:]]*# >>> template repository only/,/^[[:space:]]*# <<< template repository only/d' \
+    "${tmp}/src/.github/dependabot.yml" > "${module_source}"
+  # The module's integration branch replaces the template's; escape what sed
+  # reads in a replacement.
   rendered="${tmp}/dependabot.yml"
-  if [ -n "${target}" ]; then
-    # A branch name may hold `/` (release/2027): reject what git does not accept
-    # as a branch name, and escape what sed reads in a replacement.
-    if ! git check-ref-format --branch "${target}" >/dev/null 2>&1; then
-      echo "::error::'${target}' is not a valid branch name for the Dependabot target branch."
-      exit 1
-    fi
-    target_sed="$(printf '%s' "${target}" | sed 's/[&|]/\\&/g')"
-    sed -E "s|^([[:space:]]*#?[[:space:]]*target-branch:)[[:space:]]*[^[:space:]#]+|\1 ${target_sed}|" \
-      "${tmp}/src/.github/dependabot.yml" > "${rendered}"
-  else
-    sed -E '/^[[:space:]]*#?[[:space:]]*target-branch:/d' "${tmp}/src/.github/dependabot.yml" > "${rendered}"
-  fi
-  sync_file "${rendered}" "${dst}"
+  target_sed="$(printf '%s' "${target}" | sed 's/[&|]/\\&/g')"
+  sed -E "s|^([[:space:]]*#?[[:space:]]*target-branch:)[[:space:]]*[^[:space:]#]+|\1 ${target_sed}|" \
+    "${module_source}" > "${rendered}"
+  sync_file "${rendered}" "${repo_root}/.github/dependabot.yml"
 fi
 
 # --- .devcontainer/ -------------------------------------------------------------
