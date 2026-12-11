@@ -14,7 +14,8 @@
 #   scripts/sync-scripts.sh [--ref <git-ref>] [--check]
 #     --ref <git-ref>  branch/tag/SHA of mii-kds-module-template to sync from
 #                      (default: the latest release tag vX.Y.Z — modules follow
-#                      RELEASED template tooling; main if there is no tag)
+#                      RELEASED template tooling; without one the sync fails
+#                      rather than fall back to unreleased main)
 #     --check          do not write; exit 1 if any synced file differs
 #
 #   SRC_REPO=<url>                      override the template repository (default:
@@ -71,11 +72,16 @@ esac
 
 export GIT_TERMINAL_PROMPT=0
 if [ -z "${REF}" ]; then
-  REF="$(git ls-remote --tags --refs "${SRC_REPO}" 'v*' 2>/dev/null \
-    | sed 's#.*refs/tags/##' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)"
+  # No fallback to main: a failed lookup must not deliver unreleased tooling.
+  if ! tags="$(git ls-remote --tags --refs "${SRC_REPO}" 'v*' 2>/dev/null)"; then
+    echo "::error::Cannot reach ${SRC_REPO} to resolve its latest release tag."
+    exit 1
+  fi
+  REF="$(printf '%s\n' "${tags}" | sed 's#.*refs/tags/##' \
+    | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)"
   if [ -z "${REF}" ]; then
-    REF="main"
-    echo "::notice::No release tag in ${SRC_REPO}; syncing from main."
+    echo "::error::${SRC_REPO} has no release tag vX.Y.Z; pass --ref to sync from another ref."
+    exit 1
   fi
 fi
 

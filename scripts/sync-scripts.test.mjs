@@ -30,6 +30,7 @@ function fixture() {
   git(["init", "-q", "-b", "main"], src);
   git(["-c", "user.name=t", "-c", "user.email=t@t", "add", "."], src);
   git(["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "seed"], src);
+  git(["tag", "v0.0.1"], src); // the sync takes the latest release tag by default
   const mod = join(root, "module"); mkdirSync(mod);
   cpSync(join(src, "scripts"), join(mod, "scripts"), { recursive: true });
   git(["init", "-q"], mod); // a module without the template's remote → sync runs
@@ -52,7 +53,7 @@ test("drift in a propagated script fails --check and is repaired by a write run"
   assert.match(out, /updated: scripts\/convention-check\.mjs/);
   assert.equal(readFileSync(target, "utf8"), readFileSync(join(src, "scripts/convention-check.mjs"), "utf8"));
   assert.ok(existsSync(join(mod, "scripts/.template-sync")));
-  assert.match(readFileSync(join(mod, "scripts/.template-sync"), "utf8"), /^source: .*\nref: main\ncommit: [0-9a-f]{40}\n/);
+  assert.match(readFileSync(join(mod, "scripts/.template-sync"), "utf8"), /^source: .*\nref: v0\.0\.1\ncommit: [0-9a-f]{40}\n/);
   sh(["--check"], mod, { SRC_REPO: src });
   rmSync(root, { recursive: true, force: true });
 });
@@ -78,9 +79,9 @@ test("a sync record in the source and the one-time bootstrap are not propagated"
   writeFileSync(join(src, "scripts/first-run-bootstrap.sh"), "# changed in the template\n");
   git(["-c", "user.name=t", "-c", "user.email=t@t", "add", "."], src);
   git(["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "record"], src);
-  const out = sh([], mod, { SRC_REPO: src });
+  const out = sh(["--ref", "main"], mod, { SRC_REPO: src });
   assert.doesNotMatch(out, /updated: scripts\/(\.template-sync|first-run-bootstrap\.sh)/);
-  sh(["--check"], mod, { SRC_REPO: src }); // the module's own record is no drift
+  sh(["--check", "--ref", "main"], mod, { SRC_REPO: src }); // the module's own record is no drift
   rmSync(root, { recursive: true, force: true });
 });
 
@@ -132,21 +133,21 @@ test("dependabot.yml: variable, else an existing target branch that exists, else
   commitAll(src, "dependabot");
   const dst = join(mod, ".github/dependabot.yml");
   // no file, no variable: no target-branch at all, active or commented
-  sh([], mod, { SRC_REPO: src });
+  sh(["--ref", "main"], mod, { SRC_REPO: src });
   assert.doesNotMatch(readFileSync(dst, "utf8"), /target-branch/);
   // the variable wins
-  sh([], mod, { SRC_REPO: src, DEPENDABOT_TARGET_BRANCH: "develop" });
+  sh(["--ref", "main"], mod, { SRC_REPO: src, DEPENDABOT_TARGET_BRANCH: "develop" });
   assert.match(readFileSync(dst, "utf8"), /^    target-branch: develop # updates land/m);
   // an existing target-branch is kept when the module has that branch ...
   commitAll(mod, "seed");
   git(["branch", "dev"], mod);
   writeFileSync(dst, readFileSync(dst, "utf8").replace(/develop/g, "dev"));
-  sh([], mod, { SRC_REPO: src });
+  sh(["--ref", "main"], mod, { SRC_REPO: src });
   assert.match(readFileSync(dst, "utf8"), /^    target-branch: dev/m);
-  sh(["--check"], mod, { SRC_REPO: src });
+  sh(["--check", "--ref", "main"], mod, { SRC_REPO: src });
   // ... and dropped when the branch does not exist
   git(["branch", "-D", "dev"], mod);
-  sh([], mod, { SRC_REPO: src });
+  sh(["--ref", "main"], mod, { SRC_REPO: src });
   assert.doesNotMatch(readFileSync(dst, "utf8"), /target-branch/);
   rmSync(root, { recursive: true, force: true });
 });
@@ -158,12 +159,20 @@ test("the dev container is synced, and both extra files can be switched off", ()
   mkdirSync(join(src, ".github"));
   writeFileSync(join(src, ".github/dependabot.yml"), DEPENDABOT);
   commitAll(src, "devcontainer");
-  sh([], mod, { SRC_REPO: src, ENABLE_DEVCONTAINER_SYNC: "false", ENABLE_DEPENDABOT_SYNC: "false" });
+  sh(["--ref", "main"], mod, { SRC_REPO: src, ENABLE_DEVCONTAINER_SYNC: "false", ENABLE_DEPENDABOT_SYNC: "false" });
   assert.ok(!existsSync(join(mod, ".devcontainer/devcontainer.json")));
   assert.ok(!existsSync(join(mod, ".github/dependabot.yml")));
-  assert.throws(() => sh(["--check"], mod, { SRC_REPO: src }), (e) => /missing: \.devcontainer\/devcontainer\.json/.test(String(e.stdout)));
-  sh([], mod, { SRC_REPO: src });
+  assert.throws(() => sh(["--check", "--ref", "main"], mod, { SRC_REPO: src }), (e) => /missing: \.devcontainer\/devcontainer\.json/.test(String(e.stdout)));
+  sh(["--ref", "main"], mod, { SRC_REPO: src });
   assert.equal(readFileSync(join(mod, ".devcontainer/devcontainer.json"), "utf8"), '{ "name": "MII KDS Module IG" }\n');
-  sh(["--check"], mod, { SRC_REPO: src });
+  sh(["--check", "--ref", "main"], mod, { SRC_REPO: src });
+  rmSync(root, { recursive: true, force: true });
+});
+
+test("without a release tag the sync fails instead of falling back to main", () => {
+  const { root, src, mod } = fixture();
+  git(["tag", "-d", "v0.0.1"], src);
+  assert.throws(() => sh([], mod, { SRC_REPO: src }), (e) => /has no release tag/.test(String(e.stdout)));
+  assert.ok(!existsSync(join(mod, "scripts/.template-sync")));
   rmSync(root, { recursive: true, force: true });
 });

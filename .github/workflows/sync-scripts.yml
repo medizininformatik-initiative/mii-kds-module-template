@@ -51,10 +51,14 @@ jobs:
             repo="medizininformatik-initiative/mii-kds-module-template"
             tag="$(git ls-remote --tags --refs "https://github.com/${repo}.git" 'v*' \
               | sed 's#.*refs/tags/##' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)"
+            if [ -z "${tag}" ]; then
+              echo "::error::Cannot resolve the latest release of ${repo}."
+              exit 1
+            fi
             mkdir -p scripts
             curl --fail --location --silent --show-error --output scripts/sync-scripts.sh \
-              "https://raw.githubusercontent.com/${repo}/${tag:-main}/scripts/sync-scripts.sh"
-            echo "::notice::scripts/sync-scripts.sh fetched from the module template (${tag:-main}) for the first sync."
+              "https://raw.githubusercontent.com/${repo}/${tag}/scripts/sync-scripts.sh"
+            echo "::notice::scripts/sync-scripts.sh fetched from the module template (${tag}) for the first sync."
           fi
       - name: Check the synced files against the latest template release
         env:
@@ -80,10 +84,14 @@ jobs:
             repo="medizininformatik-initiative/mii-kds-module-template"
             tag="$(git ls-remote --tags --refs "https://github.com/${repo}.git" 'v*' \
               | sed 's#.*refs/tags/##' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)"
+            if [ -z "${tag}" ]; then
+              echo "::error::Cannot resolve the latest release of ${repo}."
+              exit 1
+            fi
             mkdir -p scripts
             curl --fail --location --silent --show-error --output scripts/sync-scripts.sh \
-              "https://raw.githubusercontent.com/${repo}/${tag:-main}/scripts/sync-scripts.sh"
-            echo "::notice::scripts/sync-scripts.sh fetched from the module template (${tag:-main}) for the first sync."
+              "https://raw.githubusercontent.com/${repo}/${tag}/scripts/sync-scripts.sh"
+            echo "::notice::scripts/sync-scripts.sh fetched from the module template (${tag}) for the first sync."
           fi
       - name: Refresh the synced files from the latest template release
         env:
