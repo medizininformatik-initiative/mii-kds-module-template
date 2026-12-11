@@ -1,62 +1,72 @@
 {
-  "date" : "Fri, 11 Dec, 2026 19:28:37 +0000",
+  "date" : "Fri, 11 Dec, 2026 23:50:17 +0000",
   "doco" : "For each file: start is seconds after start activity occurred. Length = milliseconds activity took",
   "files" : [{
     "name" : "/fsh-generated/resources/ImplementationGuide-mii-ig-template.json",
     "size" : 13370,
     "processes" : [{
       "activity" : "load",
-      "start" : 37,
-      "length" : 311
+      "start" : 30,
+      "length" : 431
+    },
+    {
+      "activity" : "scan",
+      "start" : 32,
+      "length" : 1
     },
     {
       "activity" : "checkR4R4B",
-      "start" : 39,
-      "length" : 7
+      "start" : 32,
+      "length" : 14
     },
     {
       "activity" : "generateNarratives",
-      "start" : 39,
-      "length" : 162
+      "start" : 32,
+      "length" : 283
     },
     {
       "activity" : "validate",
-      "start" : 44,
-      "length" : 10880
-    },
-    {
-      "activity" : "scanForUsageStats",
-      "start" : 55,
+      "start" : 37,
       "length" : 1
     },
     {
       "activity" : "validate",
-      "start" : 55,
+      "start" : 37,
+      "length" : 5365
+    },
+    {
+      "activity" : "scanForUsageStats",
+      "start" : 43,
+      "length" : 1
+    },
+    {
+      "activity" : "validate",
+      "start" : 43,
       "length" : 1
     },
     {
       "activity" : "translate",
-      "start" : 55,
+      "start" : 43,
       "length" : 21
     },
     {
       "activity" : "generate1",
-      "start" : 56,
-      "length" : 120
+      "start" : 43,
+      "length" : 107
     },
     {
       "activity" : "generate2",
-      "start" : 58,
-      "length" : 112
+      "start" : 45,
+      "length" : 168
     },
     {
       "activity" : "generateValidationPack",
-      "start" : 71,
-      "length" : 3
+      "start" : 61,
+      "length" : 4
     },
     {
       "activity" : "scanExamplesForR5",
-      "start" : 79,
+      "start" : 70,
       "length" : 1
     }]
   },
@@ -65,38 +75,53 @@
     "size" : 1091,
     "processes" : [{
       "activity" : "loadResources",
-      "start" : 37,
-      "length" : 4
+      "start" : 30,
+      "length" : 7
     },
     {
       "activity" : "load-configure",
-      "start" : 39,
-      "length" : 3
+      "start" : 32,
+      "length" : 2
+    },
+    {
+      "activity" : "loadInfo",
+      "start" : 32,
+      "length" : 1
+    },
+    {
+      "activity" : "checkR4R4B",
+      "start" : 32,
+      "length" : 1
     },
     {
       "activity" : "generateNarratives",
-      "start" : 39,
-      "length" : 86
+      "start" : 32,
+      "length" : 38
     },
     {
       "activity" : "validate",
-      "start" : 55,
-      "length" : 37
+      "start" : 43,
+      "length" : 63
     },
     {
       "activity" : "translate",
-      "start" : 55,
-      "length" : 9
+      "start" : 43,
+      "length" : 7
     },
     {
       "activity" : "generate1",
-      "start" : 56,
-      "length" : 5
+      "start" : 43,
+      "length" : 6
     },
     {
       "activity" : "generate2",
-      "start" : 59,
-      "length" : 45
+      "start" : 46,
+      "length" : 36
+    },
+    {
+      "activity" : "generateExampleZip",
+      "start" : 60,
+      "length" : 1
     }]
   },
   {
@@ -104,73 +129,68 @@
     "size" : 7222,
     "processes" : [{
       "activity" : "loadResources",
-      "start" : 37,
-      "length" : 5
+      "start" : 30,
+      "length" : 8
     },
     {
       "activity" : "load",
-      "start" : 37,
-      "length" : 10
+      "start" : 30,
+      "length" : 16
     },
     {
       "activity" : "generateSnapshots",
-      "start" : 38,
-      "length" : 70
+      "start" : 31,
+      "length" : 105
     },
     {
-      "activity" : "checkR4R4B",
-      "start" : 39,
+      "activity" : "load-configure",
+      "start" : 32,
       "length" : 1
     },
     {
       "activity" : "generateNarratives",
-      "start" : 39,
-      "length" : 378
+      "start" : 32,
+      "length" : 665
     },
     {
       "activity" : "validate",
-      "start" : 40,
-      "length" : 4684
+      "start" : 33,
+      "length" : 4244
     },
     {
       "activity" : "checkConformanceResources",
-      "start" : 55,
+      "start" : 43,
       "length" : 1
     },
     {
       "activity" : "scanForUsageStats",
-      "start" : 55,
-      "length" : 1
-    },
-    {
-      "activity" : "validate",
-      "start" : 55,
-      "length" : 1
+      "start" : 43,
+      "length" : 2
     },
     {
       "activity" : "translate",
-      "start" : 55,
+      "start" : 43,
       "length" : 2
     },
     {
       "activity" : "generate1",
-      "start" : 56,
-      "length" : 91
+      "start" : 43,
+      "length" : 136
     },
     {
       "activity" : "generate2",
-      "start" : 59,
-      "length" : 1687
+      "start" : 46,
+      "length" : 2265
     },
     {
       "activity" : "generate2",
-      "start" : 61,
-      "length" : 1086
+      "start" : 48,
+      "length" : 1412
     },
     {
       "activity" : "generateValidationPack",
-      "start" : 71,
-      "length" : 10
+      "start" : 61,
+      "length" : 11
     }]
   },
   {
@@ -178,41 +198,51 @@
     "size" : 513,
     "processes" : [{
       "activity" : "loadResources",
-      "start" : 37,
-      "length" : 2
+      "start" : 30,
+      "length" : 4
+    },
+    {
+      "activity" : "checkR4R4B",
+      "start" : 32,
+      "length" : 1
     },
     {
       "activity" : "generateNarratives",
-      "start" : 40,
+      "start" : 33,
       "length" : 1
     },
     {
       "activity" : "validate",
-      "start" : 55,
-      "length" : 10
+      "start" : 43,
+      "length" : 20
     },
     {
       "activity" : "translate",
-      "start" : 55,
+      "start" : 43,
       "length" : 7
     },
     {
       "activity" : "generate1",
-      "start" : 56,
-      "length" : 4
+      "start" : 43,
+      "length" : 5
     },
     {
       "activity" : "generate2",
-      "start" : 60,
-      "length" : 494
+      "start" : 48,
+      "length" : 365
     }]
   },
   {
     "name" : "/input/includes/menu.xml",
     "size" : 6033,
     "processes" : [{
+      "activity" : "validate",
+      "start" : 43,
+      "length" : 1
+    },
+    {
       "activity" : "generate2",
-      "start" : 61,
+      "start" : 48,
       "length" : 2
     }]
   },
@@ -221,12 +251,12 @@
     "size" : 195,
     "processes" : [{
       "activity" : "validate",
-      "start" : 55,
+      "start" : 43,
       "length" : 1
     },
     {
       "activity" : "generate2",
-      "start" : 61,
+      "start" : 48,
       "length" : 1
     }]
   },
@@ -235,7 +265,7 @@
     "size" : 1402,
     "processes" : [{
       "activity" : "generate2",
-      "start" : 61,
+      "start" : 48,
       "length" : 2
     }]
   },
@@ -244,13 +274,13 @@
     "size" : 2064,
     "processes" : [{
       "activity" : "validate",
-      "start" : 55,
+      "start" : 43,
       "length" : 1
     },
     {
       "activity" : "generate2",
-      "start" : 61,
-      "length" : 1
+      "start" : 48,
+      "length" : 2
     }]
   },
   {
@@ -258,7 +288,7 @@
     "size" : 498,
     "processes" : [{
       "activity" : "generate2",
-      "start" : 61,
+      "start" : 48,
       "length" : 1
     }]
   },
@@ -266,9 +296,14 @@
     "name" : "/input/pagecontent/rendering-artifacts.md",
     "size" : 41989,
     "processes" : [{
+      "activity" : "validate",
+      "start" : 43,
+      "length" : 1
+    },
+    {
       "activity" : "generate2",
-      "start" : 61,
-      "length" : 44
+      "start" : 48,
+      "length" : 86
     }]
   },
   {
@@ -276,13 +311,13 @@
     "size" : 4519,
     "processes" : [{
       "activity" : "validate",
-      "start" : 55,
-      "length" : 1
+      "start" : 43,
+      "length" : 2
     },
     {
       "activity" : "generate2",
-      "start" : 61,
-      "length" : 2
+      "start" : 48,
+      "length" : 3
     }]
   },
   {
@@ -290,8 +325,8 @@
     "size" : 4833,
     "processes" : [{
       "activity" : "generate2",
-      "start" : 61,
-      "length" : 2
+      "start" : 48,
+      "length" : 1
     }]
   },
   {
@@ -299,13 +334,13 @@
     "size" : 21865,
     "processes" : [{
       "activity" : "validate",
-      "start" : 55,
+      "start" : 43,
       "length" : 1
     },
     {
       "activity" : "generate2",
-      "start" : 61,
-      "length" : 3
+      "start" : 48,
+      "length" : 4
     }]
   },
   {
@@ -313,7 +348,7 @@
     "size" : 1804,
     "processes" : [{
       "activity" : "generate2",
-      "start" : 61,
+      "start" : 48,
       "length" : 1
     }]
   },
@@ -322,25 +357,30 @@
     "size" : 981,
     "processes" : [{
       "activity" : "validate",
-      "start" : 55,
+      "start" : 43,
+      "length" : 1
+    },
+    {
+      "activity" : "generate2",
+      "start" : 48,
       "length" : 1
     }]
   },
   {
     "name" : "/input/pagecontent/researcher-guidance.md",
-    "size" : 1301,
-    "processes" : [{
-      "activity" : "generate2",
-      "start" : 61,
-      "length" : 1
-    }]
+    "size" : 1301
   },
   {
     "name" : "/input/pagecontent/index.md",
     "size" : 4877,
     "processes" : [{
+      "activity" : "validate",
+      "start" : 43,
+      "length" : 1
+    },
+    {
       "activity" : "generate2",
-      "start" : 61,
+      "start" : 48,
       "length" : 1
     }]
   },
@@ -348,116 +388,126 @@
     "name" : "/input/pagecontent/security-and-privacy.md",
     "size" : 4331,
     "processes" : [{
-      "activity" : "validate",
-      "start" : 55,
-      "length" : 1
-    },
-    {
       "activity" : "generate2",
-      "start" : 61,
-      "length" : 1
+      "start" : 48,
+      "length" : 2
     }]
   },
   {
     "name" : "/input/pagecontent/operations.md",
-    "size" : 1334
-  },
-  {
-    "name" : "/input/pagecontent/extensions.md",
-    "size" : 1449,
+    "size" : 1334,
     "processes" : [{
       "activity" : "validate",
-      "start" : 55,
+      "start" : 43,
       "length" : 1
     },
     {
       "activity" : "generate2",
-      "start" : 61,
+      "start" : 48,
       "length" : 1
     }]
+  },
+  {
+    "name" : "/input/pagecontent/extensions.md",
+    "size" : 1449
   },
   {
     "name" : "/input/pagecontent/profiles.md",
-    "size" : 1100
+    "size" : 1100,
+    "processes" : [{
+      "activity" : "validate",
+      "start" : 43,
+      "length" : 1
+    },
+    {
+      "activity" : "generate2",
+      "start" : 48,
+      "length" : 1
+    }]
   },
   {
     "name" : "/input/pagecontent/implementer-guidance.md",
-    "size" : 458,
-    "processes" : [{
-      "activity" : "generate2",
-      "start" : 61,
-      "length" : 1
-    }]
+    "size" : 458
   },
   {
     "name" : "/input/pagecontent/ImplementationGuide-mii-ig-template.md",
     "size" : 3482,
     "processes" : [{
       "activity" : "validate",
-      "start" : 55,
+      "start" : 43,
       "length" : 1
     },
     {
       "activity" : "generate2",
-      "start" : 61,
-      "length" : 1
+      "start" : 48,
+      "length" : 2
     }]
   },
   {
     "name" : "/input/pagecontent/examples.md",
-    "size" : 558
+    "size" : 558,
+    "processes" : [{
+      "activity" : "validate",
+      "start" : 43,
+      "length" : 1
+    }]
   },
   {
     "name" : "/input/pagecontent/downloads.md",
     "size" : 3292,
     "processes" : [{
-      "activity" : "validate",
-      "start" : 55,
-      "length" : 1
-    },
-    {
       "activity" : "generate2",
-      "start" : 61,
+      "start" : 48,
       "length" : 1
     }]
   },
   {
     "name" : "/input/pagecontent/logical-models.md",
-    "size" : 433
+    "size" : 433,
+    "processes" : [{
+      "activity" : "validate",
+      "start" : 43,
+      "length" : 1
+    },
+    {
+      "activity" : "generate2",
+      "start" : 48,
+      "length" : 1
+    }]
   },
   {
     "name" : "/input/pagecontent/capability-statements.md",
-    "size" : 487,
-    "processes" : [{
-      "activity" : "generate2",
-      "start" : 61,
-      "length" : 1
-    }]
+    "size" : 487
   },
   {
     "name" : "/input/pagecontent/guidance.md",
     "size" : 1647,
     "processes" : [{
       "activity" : "validate",
-      "start" : 55,
+      "start" : 43,
+      "length" : 1
+    },
+    {
+      "activity" : "generate2",
+      "start" : 48,
       "length" : 1
     }]
   },
   {
     "name" : "/input/intro-notes",
-    "size" : 0,
-    "processes" : [{
-      "activity" : "generate2",
-      "start" : 61,
-      "length" : 1
-    }]
+    "size" : 0
   },
   {
     "name" : "/template/config",
     "size" : 0,
     "processes" : [{
       "activity" : "validate",
-      "start" : 55,
+      "start" : 43,
+      "length" : 1
+    },
+    {
+      "activity" : "generate2",
+      "start" : 48,
       "length" : 1
     }]
   },
@@ -470,7 +520,7 @@
     "size" : 3531,
     "processes" : [{
       "activity" : "generate2",
-      "start" : 61,
+      "start" : 48,
       "length" : 1
     }]
   }]
