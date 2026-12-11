@@ -1,6 +1,6 @@
 # 0017. Each dependency version has one owner; modules follow their pinned template release
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-11
 
 ## Context
@@ -15,14 +15,14 @@ All modules of a KDS cycle are meant to build on the same versions, but each pin
   |---|---|
   | `kerndatensatz-meta` | THO, Extensions Pack, CRMI, SNOMED CT edition |
   | `kerndatensatz-basis` | `de.basisprofil.r4`, `xver-r5.r4`, `ips`, the meta it builds on |
-  | `mii-kds-module-template` | the cycle (which base and meta), the toolchain ([0007](0007-toolchain-pins-and-org-overrides.md)), the IG template reference |
+  | `mii-kds-module-template` | the cycle (which base release, and through it which meta), the toolchain ([0007](0007-toolchain-pins-and-org-overrides.md)), the IG template reference |
   | `ig-template-mii-kds` | presentation, `fhir2.base.template` |
   | a module | its module-specific packages |
 
 - **Only published versions bind** (registry packages, template releases).
-- **The template release is the reference list:** its `sushi-config.yaml` pins base and meta of the cycle and what they ship, exactly as shipped.
+- **The template release is the reference list:** the pins in its `sushi-config.yaml` (base, base's meta, and further packages exactly as those ship them), together with everything its base and meta ship.
 - **A module follows the template release its callers pin** ([0016](0016-three-channels-from-template-to-module.md)): a pin of a package on that list must equal it; a module pinning base and meta pins base's meta; THO and the Extensions Pack are always pinned directly, or the IG Publisher injects their latest release.
-- **Deviations show where they arise:** a check in `ci_build.yml` reports them as a status check on every pull request, not required by default, and names a newer template release and what it changes. Deliberate exceptions are marked with a reason next to the pin. `kerndatensatz-complete` shows the family view, including transitive packages. The weekly tracking issue remains only in the template repository.
+- **Deviations show where they arise:** a check in `ci_build.yml` compares the package pins and reports deviations as a status check on every pull request, not required by default, and names a newer template release and what it changes. Deliberate exceptions are marked with a reason next to the pin. `kerndatensatz-complete` shows the family view, including transitive packages. The weekly tracking issue remains only in the template repository. The SNOMED CT edition is not a package pin; until the check can read it, it stays a stated requirement.
 
 ## Consequences
 
