@@ -40,27 +40,54 @@ export function normalizeVersion(v) {
   return v.replace(/^v/, "").trim();
 }
 
+/** Split "2027.0.0-ballot+b1" into ["2027.0.0", "ballot"]; pre is null for a release. */
+function splitPreRelease(v) {
+  const s = normalizeVersion(v).replace(/\+.*$/, "");
+  const dash = s.indexOf("-");
+  return dash === -1 ? [s, null] : [s.slice(0, dash), s.slice(dash + 1)];
+}
+
 /**
- * Compare two dotted numeric versions segment by segment (numeric, so
- * "0.10.0" > "0.9.0" — a plain string sort gets this wrong).
- * Returns -1, 0 or 1. Non-numeric segments fall back to string compare.
+ * Compare dot-separated identifiers: numeric ones numerically (so
+ * "0.10.0" > "0.9.0" — a plain string sort gets this wrong), others as
+ * strings, a missing one as `missing`.
  */
-export function compareVersions(a, b) {
-  const as = normalizeVersion(a).split(".");
-  const bs = normalizeVersion(b).split(".");
+function compareIdentifiers(as, bs, missing) {
   const len = Math.max(as.length, bs.length);
   for (let i = 0; i < len; i++) {
-    const x = as[i] ?? "0";
-    const y = bs[i] ?? "0";
+    const x = as[i] ?? missing;
+    const y = bs[i] ?? missing;
+    if (x === y) continue;
+    if (x === null) return -1;
+    if (y === null) return 1;
     const nx = Number(x);
     const ny = Number(y);
     if (Number.isFinite(nx) && Number.isFinite(ny)) {
       if (nx !== ny) return nx < ny ? -1 : 1;
-    } else if (x !== y) {
+    } else if (Number.isFinite(nx) !== Number.isFinite(ny)) {
+      return Number.isFinite(nx) ? -1 : 1; // numeric identifiers sort first
+    } else {
       return x < y ? -1 : 1;
     }
   }
   return 0;
+}
+
+/**
+ * Compare two versions. Returns -1, 0 or 1. The release part compares per
+ * segment (a missing segment counts as 0); a pre-release sorts BEFORE its
+ * release and AFTER every older release, as in SemVer 2.0.0 §11 — so
+ * "2027.0.0-ballot" is newer than "2026.0.0" and older than "2027.0.0".
+ */
+export function compareVersions(a, b) {
+  const [aCore, aPre] = splitPreRelease(a);
+  const [bCore, bPre] = splitPreRelease(b);
+  const core = compareIdentifiers(aCore.split("."), bCore.split("."), "0");
+  if (core !== 0) return core;
+  if (aPre === bPre) return 0;
+  if (aPre === null) return 1;
+  if (bPre === null) return -1;
+  return compareIdentifiers(aPre.split("."), bPre.split("."), null);
 }
 
 /**
@@ -195,13 +222,18 @@ export function resolveTemplateLatest(pkgMeta, latestRelease) {
   return { latest: null, source: "not yet published" };
 }
 
-/** Row status: ok | update available | pin not found | lookup failed. */
+/**
+ * Row status: ok | update available | ahead of latest release |
+ * pin not found | lookup failed. "ahead" is a pin on a pre-release newer than
+ * the newest release (e.g. meta 2027.0.0-ballot while 2026.0.0 is the latest
+ * release) — never a proposal to go back.
+ */
 export function statusFor(pinned, latest) {
   if (pinned == null) return "pin not found";
   if (latest == null) return "lookup failed";
-  return normalizeVersion(pinned) === normalizeVersion(latest)
-    ? "ok"
-    : "update available";
+  const c = compareVersions(pinned, latest);
+  if (c === 0) return "ok";
+  return c > 0 ? "ahead of latest release" : "update available";
 }
 
 /**
