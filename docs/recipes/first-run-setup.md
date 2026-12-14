@@ -108,6 +108,11 @@ Read the output. It prints, in order:
   - `.github/workflows/ci_build.yml` — the reusable IG build and preview this
     template hosts for every module. Your module's IG build workflow can call
     it by SHA pin instead of carrying its own copy of the build steps.
+  - `.github/workflows/ci_sync_scripts.yml`,
+    `.github/workflows/ci_sync_ig_template.yml` — the reusable syncs this
+    template hosts for every module. Your module's sync workflows call them
+    here by SHA pin, so a fix to the sync reaches your module through
+    Dependabot instead of a copy that never updates.
   - `.github/actions/zts-packages` — the action this template hosts for FHIR
     packages that exist only on the BfArM ZTS. Your module's workflows use it
     here by SHA pin, for the same reason.

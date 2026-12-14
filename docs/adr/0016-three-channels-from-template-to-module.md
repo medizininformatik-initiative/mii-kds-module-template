@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-11
+- Last amended: 2026-12-11
 
 ## Context
 
@@ -28,7 +29,7 @@ The IG template is a separate way in: `ig.ini` loads it by URL, unpinned, as the
   | Scaffold | `sushi-config.yaml`, `ig.ini`, `input/`, `.gitignore`, `CODEOWNERS`, issue templates, `.github/fhir-settings.json` | copied once, maintained by hand; content every module needs (such as `.env` in `.gitignore`) is checked by the convention check |
 
 - **Setup and maintenance are separate.** Tooling that sets a module up (the first-run bootstrap) runs once from the copy a new module starts with and is never synced; maintained tooling is synced. The first sync needs only the caller: `sync-scripts.yml` fetches the sync script when the module has none.
-- **Synced files follow the latest release tag**, not `main`, and stay compatible with the workflow releases modules still pin: they tolerate missing inputs and read old and new formats. A reusable workflow that calls a synced script tolerates its absence.
+- **Synced files follow the latest release tag**, not `main`, and stay compatible with the workflow releases modules still pin and with the workflow copies modules still carry: they tolerate missing inputs and read old and new formats. A reusable workflow that calls a synced script tolerates its absence.
 - Scaffold changes reach existing modules through 0006's rule: a change that requires action in a module carries a `BREAKING CHANGE:` footer with the instruction.
 
 ## Consequences
@@ -47,3 +48,7 @@ The IG template is a separate way in: `ig.ini` loads it by URL, unpinned, as the
 ## Revisit when
 
 Keeping synced files compatible with older workflow releases costs more than it saves; then they follow the release the callers pin.
+
+## Amendments
+
+- 2026-12-11: The compatibility rule names the workflow copies modules still carry, not only the workflow releases they pin: nine modules carry their own `sync-ig-template.yml`, which reads the commit from `ig-template/README.md`. The two syncs become reusable workflows first (`ci_sync_scripts.yml`, `ci_sync_ig_template.yml`).

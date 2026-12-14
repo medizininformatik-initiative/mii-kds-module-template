@@ -1,0 +1,218 @@
+# Reusable sync of the vendored MII IG template (workflow_call).
+#
+# Purpose:   The sync that sync-ig-template.yml runs, offered as a reusable
+#            workflow (ADR 0016). Workflows cannot be synced — the GITHUB_TOKEN
+#            may not write .github/workflows/ — so a copy of the sync workflow in
+#            a module would never receive a fix. A module keeps only a short
+#            caller pinned to a commit SHA of this repository; Dependabot raises
+#            the pin (ADR 0006).
+#            ig.ini defaults to the template repository's URL; the local folder
+#            ig-template/ (template = #ig-template) is the offline fallback, a
+#            vendored mirror (ADR 0004). This workflow refreshes the mirror from
+#            the latest release of ig-template-mii-kds and opens a PR against
+#            the default branch when it drifts (schedule, workflow_dispatch), and
+#            fails a pull request whose mirror is stale (pull_request: check
+#            only, never writes). The template repository itself mirrors dev, so
+#            its fallback tests the next IG template release.
+#
+# Callers:   a module's .github/workflows/sync-ig-template.yml:
+#              on: schedule (weekly) + workflow_dispatch + pull_request
+#              permissions: contents/pull-requests: write
+#              concurrency: { group: sync-ig-template, cancel-in-progress: false }
+#              jobs:
+#                sync:
+#                  uses: medizininformatik-initiative/mii-kds-module-template/.github/workflows/ci_sync_ig_template.yml@<commit-SHA> # vX.Y.Z
+#
+# Input (optional): ig-template-ref — a tag, branch or commit of ig-template-mii-kds
+#            to mirror instead of the latest release (the template repository
+#            itself: dev).
+#
+# Everything else is read from the CALLER's repository: vars.ENABLE_TEMPLATE_SYNC
+# ('false' skips), vars.IG_TEMPLATE_REPO_URL (optional clone URL; an unreachable
+# source skips with a notice, see scripts/resolve-ig-template-source.sh). No
+# secrets: the GITHUB_TOKEN suffices.
+#
+# Robust against older modules: a module without ig-template/ has nothing to
+# mirror and skips with a notice; a module without scripts/sync-ig-template.sh
+# or scripts/resolve-ig-template-source.sh gets them from the latest template
+# release.
+name: Sync IG template (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      ig-template-ref:
+        description: Tag, branch or commit of ig-template-mii-kds to mirror. Empty = the latest release (the template repository itself mirrors dev).
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: write # push the sync branch
+  pull-requests: write # open the sync PR
+
+env:
+  # The ref to mirror: the caller's input, else dev in the template repository
+  # itself, else empty (scripts/sync-ig-template.sh takes the latest release).
+  IG_TEMPLATE_REF: ${{ inputs.ig-template-ref || (github.repository == 'medizininformatik-initiative/mii-kds-module-template' && 'dev' || '') }}
+
+jobs:
+  # On a PR: verify only. Fails if the vendored mirror has drifted, so a stale
+  # mirror cannot silently reach the integration branch.
+  check:
+    if: ${{ vars.ENABLE_TEMPLATE_SYNC != 'false' && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Find the vendored template and the sync scripts
+        id: scripts
+        run: |
+          set -euo pipefail
+          if [ ! -d ig-template ]; then
+            echo "::notice::No vendored ig-template/ in this repository — nothing to mirror."
+            echo "vendored=false" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+          echo "vendored=true" >> "${GITHUB_OUTPUT}"
+          # A module whose synced scripts predate this workflow: take the missing
+          # ones from the latest template release (not committed by the sync).
+          missing=()
+          for f in scripts/sync-ig-template.sh scripts/resolve-ig-template-source.sh; do
+            if [ ! -f "${f}" ]; then missing+=("${f}"); fi
+          done
+          if [ "${#missing[@]}" -eq 0 ]; then exit 0; fi
+          repo="medizininformatik-initiative/mii-kds-module-template"
+          tag="$(git ls-remote --tags --refs "https://github.com/${repo}.git" 'v*' \
+            | sed 's#.*refs/tags/##' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)"
+          if [ -z "${tag}" ]; then
+            echo "::error::Cannot resolve the latest release of ${repo}."
+            exit 1
+          fi
+          mkdir -p scripts
+          for f in "${missing[@]}"; do
+            curl --fail --location --silent --show-error --output "${f}" \
+              "https://raw.githubusercontent.com/${repo}/${tag}/${f}"
+          done
+          echo "::notice::${missing[*]} fetched from the module template (${tag})."
+      - name: Resolve the template source
+        id: source
+        if: ${{ steps.scripts.outputs.vendored == 'true' }}
+        env:
+          SRC_REPO: ${{ vars.IG_TEMPLATE_REPO_URL }}
+        run: bash scripts/resolve-ig-template-source.sh
+      - name: Check the vendored template against its source
+        if: ${{ steps.scripts.outputs.vendored == 'true' && steps.source.outputs.reachable == 'true' }}
+        env:
+          # Override the template source while the repos are not yet in the
+          # target organisation (unset once they are).
+          SRC_REPO: ${{ vars.IG_TEMPLATE_REPO_URL }}
+        run: |
+          set -euo pipefail
+          args=(--check)
+          if [ -n "${IG_TEMPLATE_REF}" ]; then args+=(--ref "${IG_TEMPLATE_REF}"); fi
+          bash scripts/sync-ig-template.sh "${args[@]}"
+
+  # Scheduled/manual: refresh the mirror and open a PR if anything changed.
+  sync:
+    if: ${{ vars.ENABLE_TEMPLATE_SYNC != 'false' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Find the vendored template and the sync scripts
+        id: scripts
+        run: |
+          set -euo pipefail
+          if [ ! -d ig-template ]; then
+            echo "::notice::No vendored ig-template/ in this repository — nothing to mirror."
+            echo "vendored=false" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+          echo "vendored=true" >> "${GITHUB_OUTPUT}"
+          # A module whose synced scripts predate this workflow: take the missing
+          # ones from the latest template release (not committed by the sync).
+          missing=()
+          for f in scripts/sync-ig-template.sh scripts/resolve-ig-template-source.sh; do
+            if [ ! -f "${f}" ]; then missing+=("${f}"); fi
+          done
+          if [ "${#missing[@]}" -eq 0 ]; then exit 0; fi
+          repo="medizininformatik-initiative/mii-kds-module-template"
+          tag="$(git ls-remote --tags --refs "https://github.com/${repo}.git" 'v*' \
+            | sed 's#.*refs/tags/##' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)"
+          if [ -z "${tag}" ]; then
+            echo "::error::Cannot resolve the latest release of ${repo}."
+            exit 1
+          fi
+          mkdir -p scripts
+          for f in "${missing[@]}"; do
+            curl --fail --location --silent --show-error --output "${f}" \
+              "https://raw.githubusercontent.com/${repo}/${tag}/${f}"
+          done
+          echo "::notice::${missing[*]} fetched from the module template (${tag})."
+      - name: Resolve the template source
+        id: source
+        if: ${{ steps.scripts.outputs.vendored == 'true' }}
+        env:
+          SRC_REPO: ${{ vars.IG_TEMPLATE_REPO_URL }}
+        run: bash scripts/resolve-ig-template-source.sh
+      - name: Re-vendor the template from its source
+        if: ${{ steps.scripts.outputs.vendored == 'true' && steps.source.outputs.reachable == 'true' }}
+        env:
+          SRC_REPO: ${{ vars.IG_TEMPLATE_REPO_URL }}
+        run: |
+          set -euo pipefail
+          args=()
+          if [ -n "${IG_TEMPLATE_REF}" ]; then args+=(--ref "${IG_TEMPLATE_REF}"); fi
+          bash scripts/sync-ig-template.sh "${args[@]}"
+      - name: Open a PR if the mirror changed
+        if: ${{ steps.scripts.outputs.vendored == 'true' && steps.source.outputs.reachable == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- ig-template && [ -z "$(git ls-files --others --exclude-standard ig-template)" ]; then
+            echo "::notice::Vendored template already current — nothing to do."
+            exit 0
+          fi
+          # README wording "at commit `<sha>` (`<ref>`)": older workflow copies in
+          # modules read the commit with the same pattern, so it must not change.
+          src_sha="$(sed -n 's/.*at commit `\([0-9a-f]\{7,\}\)`.*/\1/p' ig-template/README.md | head -1)"
+          src_ref="$(sed -n 's/.*at commit `[0-9a-f]*` (`\([^`]*\)`).*/\1/p' ig-template/README.md | head -1)"
+          # A module's sync script from before v1.0.0 writes no ref: name the commit.
+          src_ref="${src_ref:-${src_sha:0:7}}"
+          branch="chore/sync-ig-template-${src_sha:0:7}"
+          # A sync PR for this source that is still open is no error: leave it.
+          if [ "$(gh pr list --head "${branch}" --state open --json number --jq length)" != "0" ]; then
+            echo "::notice::The sync pull request for ${src_ref} (${branch}) is already open — nothing to do."
+            exit 0
+          fi
+          # A sync PR a maintainer closed without merging is not opened again for
+          # the same source; the next release opens a new one.
+          if [ "$(gh pr list --head "${branch}" --state closed --json mergedAt --jq '[.[]|select(.mergedAt==null)]|length')" != "0" ]; then
+            echo "::notice::The sync pull request for ${src_ref} (${branch}) was closed without merging — not opened again."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "${branch}"
+          git add ig-template
+          git commit -m "chore: sync vendored IG template with ig-template-mii-kds@${src_sha:0:7}"
+          # --force: a branch left without any PR is stale and replaced.
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "${branch}"
+          # NOTE: build the PR body in a file. Every line of this `run: |` block
+          # must stay indented — an unindented continuation line would terminate
+          # the YAML block scalar and make the whole workflow unparseable.
+          {
+            printf 'The MII IG template moved on. This refreshes the vendored mirror in `ig-template/` from `ig-template-mii-kds` %s (`%s`).\n\n' "${src_ref}" "${src_sha}"
+            printf 'Generated by the reusable `ci_sync_ig_template.yml` of mii-kds-module-template (called from `.github/workflows/sync-ig-template.yml`) via `scripts/sync-ig-template.sh`. Review the rendered preview before merging — template changes affect how every page of this IG looks.\n'
+          } > "${RUNNER_TEMP}/pr-body.md"
+          # The module's default branch: `dev` is no requirement for modules (ADR 0003).
+          base="$(gh api "repos/${GITHUB_REPOSITORY}" --jq .default_branch)"
+          gh pr create --base "${base}" --head "${branch}" \
+            --title "chore: sync vendored IG template (${src_ref})" \
+            --body-file "${RUNNER_TEMP}/pr-body.md"
