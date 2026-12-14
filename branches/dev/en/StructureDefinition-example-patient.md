@@ -182,7 +182,7 @@ Other representations of profile: [CSV](../StructureDefinition-example-patient.c
   },
   "status" : "active",
   "experimental" : false,
-  "date" : "2026-12-14T08:39:49+00:00",
+  "date" : "2026-12-14T08:48:36+00:00",
   "publisher" : "NUM-DIZ",
   "_publisher" : {
     "extension" : [{
