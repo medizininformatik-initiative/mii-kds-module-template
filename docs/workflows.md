@@ -80,10 +80,20 @@ Everything below **propagates** to a module (the bootstrap keeps it). This is ho
 | `publish-simplifier.yml` | `workflow_dispatch` **only** | Publishes the `package.tgz` of a formal Pages publication to the Simplifier package registry, unchanged (for modules whose package goes to Simplifier, not through a registry feed) | Simplifier package | `SIMPLIFIER_USERNAME` / `SIMPLIFIER_PASSWORD` | **always human-triggered; registry versions are permanent** |
 | `dependency-check.yml` | schedule (Mon 06:00 UTC); `workflow_dispatch` | Version drift (IG Publisher, SUSHI, Jekyll, both templates, FHIR deps) → one tracking issue | `dependencies` issue | `ENABLE_DEPENDENCY_CHECK` (ON) | proposals only |
 | `security-scan.yml` | schedule (Mon 07:00 UTC); PR to `dev`; `workflow_dispatch` | OSV + Trivy (fs + dev-container image) | SARIF in Security tab | `ENABLE_SECURITY_SCAN` (ON) | no |
-| `sync-ig-template.yml` | schedule (Mon 05:00 UTC); `workflow_dispatch`; every PR (check only) | Keeps the vendored `ig-template/` (the offline/reproducibility fallback behind the URL default in `ig.ini`) in step with the latest release of `ig-template-mii-kds` (this template repository mirrors `dev`); opens a PR against the default branch on drift, fails a PR whose mirror is stale | sync PR | `ENABLE_TEMPLATE_SYNC` (ON) | never auto-merges |
-| `sync-scripts.yml` | schedule (Mon 05:30 UTC); `workflow_dispatch`; every PR (check only) | Keeps a module's synced files (ADR 0016: `scripts/`, `.github/dependabot.yml`, `.devcontainer/`) in step with the latest release of `mii-kds-module-template`; opens a PR against the default branch on drift, fails a PR whose copy is stale; fetches `scripts/sync-scripts.sh` itself on the first run; skipped in the template repository itself | sync PR | `ENABLE_SCRIPT_SYNC` (ON) | never auto-merges |
+| `sync-ig-template.yml` | schedule (Mon 05:00 UTC); `workflow_dispatch`; every PR (check only) | Keeps the vendored `ig-template/` (the offline/reproducibility fallback behind the URL default in `ig.ini`) in step with the latest release of `ig-template-mii-kds` (this template repository mirrors `dev`); opens a PR against the integration branch on drift, fails a PR whose mirror is stale | sync PR | `ENABLE_TEMPLATE_SYNC` (ON) | never auto-merges |
+| `sync-scripts.yml` | schedule (Mon 05:30 UTC); `workflow_dispatch`; every PR (check only) | Keeps a module's synced files (ADR 0016: `scripts/`, `.github/dependabot.yml`, `.devcontainer/`) in step with the latest release of `mii-kds-module-template`; opens a PR against the integration branch on drift, fails a PR whose copy is stale; fetches `scripts/sync-scripts.sh` itself on the first run; skipped in the template repository itself | sync PR | `ENABLE_SCRIPT_SYNC` (ON) | never auto-merges |
 
 Notes:
+- **The integration branch is the `target-branch` in `.github/dependabot.yml`.** That line
+  is the module's own and is mandatory, also when it names the default branch:
+  Dependabot opens its pull requests there, and both sync jobs move to that branch
+  and open their pull requests against it. The sync keeps the line and never
+  guesses: without one, or with a branch that does not exist, it stops and says
+  what to do. Set or change it with
+  `bash scripts/sync-scripts.sh --integration-branch <branch>` in a pull request
+  (the first sync of a module without the line needs it). There is no repository
+  variable for it: the value is in the repository, where maintainers see and
+  change it.
 - **The reusable validation needs two files in the repo root**, at fixed paths the
   MII workflows read: `qc/custom.rules.yaml` (the Simplifier quality-control rule
   set — MII naming conventions) and `advisor.json` (the errors the HL7 Java
@@ -128,7 +138,6 @@ covers the *secrets* that enable the gated features.
 | Sync of `scripts/`, `.github/dependabot.yml` and `.devcontainer/` from the latest template release | `ENABLE_SCRIPT_SYNC` | ON |
 | … `.github/dependabot.yml` in that sync | `ENABLE_DEPENDABOT_SYNC` | ON |
 | … `.devcontainer/` in that sync | `ENABLE_DEVCONTAINER_SYNC` | ON |
-| Dependabot target branch in the synced `.github/dependabot.yml` | `DEPENDABOT_TARGET_BRANCH` | unset: keeps an existing `target-branch` if that branch exists, else the default branch |
 | Publisher version comparison | `ENABLE_VERSION_COMPARISON` | ON (no-op while `version-comparison` is commented out) |
 | Module release (CalVer) | `ENABLE_MODULE_RELEASE` | ON |
 | Release Please (template only) | `ENABLE_RELEASE_PLEASE` | ON |

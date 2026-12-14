@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-11
-- Last amended: 2026-12-11
+- Last amended: 2026-12-12
 
 ## Context
 
@@ -25,10 +25,10 @@ The IG template is a separate way in: `ig.ini` loads it by URL, unpinned, as the
   | Class | Files | How they reach a module |
   |---|---|---|
   | Called | all workflows: build, validation, release, publication, and the small ones (convention check, security scan, dependency check, gh-pages cleanup, syncs) | reusable workflows; the module keeps thin callers pinned to a release (0006) |
-  | Synced | `scripts/`, `.github/dependabot.yml` (target branch: the repository variable `DEPENDABOT_TARGET_BRANCH`, else an existing `target-branch` whose branch exists, else the default branch; see `docs/workflows.md`), `.devcontainer/`, `ig-template/` (the vendored fallback of [0004](0004-ig-template-by-url-with-vendored-fallback.md), where a module has one: from the latest release of `ig-template-mii-kds`; this repository mirrors `dev`) | overwritten from the latest release tag, never edited in the module; a documented exception opts out through a repository variable |
+  | Synced | `scripts/`, `.github/dependabot.yml` (except its `target-branch`: the module's own, mandatory line that names its integration branch; see `docs/workflows.md`), `.devcontainer/`, `ig-template/` (the vendored fallback of [0004](0004-ig-template-by-url-with-vendored-fallback.md), where a module has one: from the latest release of `ig-template-mii-kds`; this repository mirrors `dev`) | overwritten from the latest release tag, never edited in the module; a documented exception opts out through a repository variable |
   | Scaffold | `sushi-config.yaml`, `ig.ini`, `input/`, `.gitignore`, `CODEOWNERS`, issue templates, `.github/fhir-settings.json` | copied once, maintained by hand; content every module needs (such as `.env` in `.gitignore`) is checked by the convention check |
 
-- **Setup and maintenance are separate.** Tooling that sets a module up (the first-run bootstrap) runs once from the copy a new module starts with and is never synced; maintained tooling is synced. The first sync needs only the caller: `sync-scripts.yml` fetches the sync script when the module has none.
+- **Setup and maintenance are separate.** Tooling that sets a module up (the first-run bootstrap) runs once from the copy a new module starts with and is never synced; maintained tooling is synced. The first sync needs only the caller and the module's integration branch: `sync-scripts.yml` fetches the sync script when the module has none.
 - **Synced files follow the latest release tag**, not `main`, and stay compatible with the workflow releases modules still pin and with the workflow copies modules still carry: they tolerate missing inputs and read old and new formats. A reusable workflow that calls a synced script tolerates its absence.
 - Scaffold changes reach existing modules through 0006's rule: a change that requires action in a module carries a `BREAKING CHANGE:` footer with the instruction.
 
@@ -52,3 +52,4 @@ Keeping synced files compatible with older workflow releases costs more than it 
 ## Amendments
 
 - 2026-12-11: The compatibility rule names the workflow copies modules still carry, not only the workflow releases they pin: nine modules carry their own `sync-ig-template.yml`, which reads the commit from `ig-template/README.md`. The two syncs become reusable workflows first (`ci_sync_scripts.yml`, `ci_sync_ig_template.yml`).
+- 2026-12-12: The integration branch is no longer guessed. The `target-branch` in a module's `.github/dependabot.yml` is mandatory and replaces the repository variable `DEPENDABOT_TARGET_BRANCH` and the fallback to the default branch: a dry run over all modules found inherited `target-branch: dev` lines that no longer matched where the module integrates. The sync jobs work on that branch and open their pull requests against it. In a module the sync leaves out the Dependabot entry for the dev container, which is a synced file there.
