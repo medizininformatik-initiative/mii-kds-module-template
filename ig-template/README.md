@@ -1,9 +1,9 @@
-# `ig-template/` — vendored IG template (development mirror)
+# `ig-template/` — vendored IG template (mirror)
 
 A **vendored mirror** of the MII IG-Publisher template package
-`de.medizininformatikinitiative.template` (version `1.4.0`), copied from
+`de.medizininformatikinitiative.template` (version `1.4.1`), copied from
 <https://github.com/medizininformatik-initiative/ig-template-mii-kds>
-at commit `ecd799f0b6979bd38e373e44c6e307671eb0002e`.
+at commit `3308727363435b3eab8515ed42ebd661a31f5780` (`dev`).
 
 **Do not edit these files here.** The single source of truth is the
 `ig-template-mii-kds` repository; local edits would silently drift and be
@@ -17,7 +17,7 @@ and this folder is the OFFLINE/REPRODUCIBILITY FALLBACK, referenced as
 `template = #ig-template`. To keep the fallback in step with the CURRENT
 template, the mirror is refreshed by `scripts/sync-ig-template.sh`:
 
-- `scripts/sync-ig-template.sh` — re-vendor from `dev` (default).
+- `scripts/sync-ig-template.sh` — re-vendor from the latest release (default; the module template repository itself mirrors `dev`).
 - `scripts/sync-ig-template.sh --check` — fail if the mirror has drifted (run in CI).
 - `.github/workflows/sync-ig-template.yml` — scheduled + manual; opens a PR when
   the template repo has moved on.
