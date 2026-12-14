@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-27
+- Last amended: 2026-12-14
 
 ## Context
 
@@ -25,3 +26,7 @@ Modules publish in three ways: (1) IG Publisher package through a feed registere
 ## Revisit when
 
 TF KDS / NUM-DIZ decide on registration and the feed model.
+
+## Amendments
+
+- 2026-12-14: Release 2027 settles the path for the transition. For speed, the packages of the modules are published centrally by Thomas Debertshäuser: built with the IG Publisher and uploaded to Simplifier with the Simplifier CLI (path 3). The Simplifier package release page is no longer used (the end of the Bake path for new releases); the packages remain available on Simplifier. Exceptions: Base and Soziodemographische Daten release directly into the IG registry (path 1). The GitHub Release carries the package the IG Publisher built. After the 2027 release each module releases on its own through the release workflow. The feed model (one shared MII feed or one per module) stays open.
