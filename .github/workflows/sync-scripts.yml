@@ -39,4 +39,4 @@ concurrency:
 
 jobs:
   sync:
-    uses: medizininformatik-initiative/mii-kds-module-template/.github/workflows/ci_sync_scripts.yml@0000000000000000000000000000000000000000 # PLACEHOLDER: squash commit of #114 on dev
+    uses: medizininformatik-initiative/mii-kds-module-template/.github/workflows/ci_sync_scripts.yml@e4a416aaaa92be366bfe07d224f2617b0b156dc9 # mii-kds-module-template dev @ 2026-12-14 (#114)
