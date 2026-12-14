@@ -49,4 +49,4 @@ concurrency:
 
 jobs:
   sync:
-    uses: medizininformatik-initiative/mii-kds-module-template/.github/workflows/ci_sync_ig_template.yml@e4a416aaaa92be366bfe07d224f2617b0b156dc9 # mii-kds-module-template dev @ 2026-12-14 (#114)
+    uses: medizininformatik-initiative/mii-kds-module-template/.github/workflows/ci_sync_ig_template.yml@0b9d3e449fff140d23f2c1facc2540e799d4f507 # v1.0.0
