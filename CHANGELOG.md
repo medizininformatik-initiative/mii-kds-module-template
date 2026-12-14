@@ -1,5 +1,47 @@
 # Changelog
 
+## [1.0.0](https://github.com/medizininformatik-initiative/mii-kds-module-template/compare/v0.15.0...v1.0.0) (2026-12-14)
+
+
+### ⚠ BREAKING CHANGES
+
+* **ci:** a module's .github/dependabot.yml must carry a target-branch that names its integration branch (the default branch is a valid choice). Run `bash scripts/sync-scripts.sh --integration-branch <branch>` once in a pull request, or set the line by hand.
+* **ci:** a module's .github/dependabot.yml must carry a target-branch that names its integration branch (the default branch is a valid choice). Run `bash scripts/sync-scripts.sh --integration-branch <branch>` once in a pull request, or set the line by hand.
+
+### Features
+
+* **ci:** reusable sync workflows for the synced files and the IG template ([#111](https://github.com/medizininformatik-initiative/mii-kds-module-template/issues/111)) ([27d6970](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/27d6970ba432c6a181aab02db87ed6c7782bfab9))
+* **ci:** sync-scripts.yml and sync-ig-template.yml call the reusable syncs ([#112](https://github.com/medizininformatik-initiative/mii-kds-module-template/issues/112)) ([b84963b](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/b84963b063f174631784e184fccfa97ab9c0a916))
+* **ci:** the integration branch is the target-branch in dependabot.yml, never guessed ([#114](https://github.com/medizininformatik-initiative/mii-kds-module-template/issues/114)) ([e4a416a](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/e4a416aaaa92be366bfe07d224f2617b0b156dc9))
+* **release:** name the GitHub Release asset &lt;package-id&gt;-&lt;version&gt;.tgz ([#54](https://github.com/medizininformatik-initiative/mii-kds-module-template/issues/54)) ([3117ec9](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/3117ec90a986b28a85bc03d483856284cc8b3dc7))
+* **scripts:** build-local.sh builds with the toolchain CI pins ([#102](https://github.com/medizininformatik-initiative/mii-kds-module-template/issues/102)) ([e18738b](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/e18738b8c5b13929d7f78f89e0b942c9ac8544b1))
+* **scripts:** template syncs follow the latest release ([#110](https://github.com/medizininformatik-initiative/mii-kds-module-template/issues/110)) ([a1c9575](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/a1c9575eba450bc8995cc1693257af9e63513f25))
+
+
+### Bug Fixes
+
+* **scripts:** check-updates orders pre-releases as SemVer does ([2a97423](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/2a97423871a5bea7211f913baa4cc1b583ba247a))
+* **scripts:** read SUSHI's long dependency form (version + uri) ([#96](https://github.com/medizininformatik-initiative/mii-kds-module-template/issues/96)) ([276b135](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/276b1354fa4463da2066aa101a276570afb30260)), closes [#95](https://github.com/medizininformatik-initiative/mii-kds-module-template/issues/95)
+* **scripts:** the script sync works in modules ([#109](https://github.com/medizininformatik-initiative/mii-kds-module-template/issues/109)) ([f154d5c](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/f154d5cb4e6cc64613ee768acec2aaced03d3ba5))
+
+
+### Toolchain and maintenance
+
+* back-merge main into dev after release 0.15.0 ([bb92837](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/bb928377447ed2681374bb2707348af4f9c14bca))
+* **deps:** IG Publisher 3.0.11 ([c026e1e](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/c026e1ee53a551cd7d2b3b260fac355a88299b90))
+* **deps:** IG Publisher 3.0.11 ([75ac2b0](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/75ac2b05d7e96a2d0668ad70d95046104e91f261))
+* **release:** dev → main (1.0.0) ([8afc1a1](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/8afc1a10253497f5eaf35feeab64f322e431e43c))
+* suppress the 3.x warning on scripts in sub-folders ([#99](https://github.com/medizininformatik-initiative/mii-kds-module-template/issues/99)) ([d4c8b56](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/d4c8b5615a6dcf29911017aee31ffd9605014b2b))
+* sync vendored IG template with ig-template-mii-kds@3308727 ([#116](https://github.com/medizininformatik-initiative/mii-kds-module-template/issues/116)) ([210121b](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/210121b8b62840930befeb602eb22035f7be337c))
+
+
+### Documentation
+
+* **adr:** 0016 template channels and 0017 dependency version ownership ([#106](https://github.com/medizininformatik-initiative/mii-kds-module-template/issues/106)) ([d513c32](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/d513c32e4bb4d801cf725c4f1c94c5bb90d0db3c))
+* **release:** version labels as ADR 0002 decides ([#107](https://github.com/medizininformatik-initiative/mii-kds-module-template/issues/107)) ([32e1935](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/32e1935d984eb92727e46845726884d475415fbf))
+* SNOMED CT German Edition for v2027 in the version table ([#101](https://github.com/medizininformatik-initiative/mii-kds-module-template/issues/101)) ([cb096cc](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/cb096cca46bcf6d0d3f04faadc87e4346d8a538d))
+* turn on "Automatically delete head branches" in a new module ([#100](https://github.com/medizininformatik-initiative/mii-kds-module-template/issues/100)) ([66cab66](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/66cab66f3df80061c5daf6a799e8ab589f3ed5ef))
+
 ## [0.15.0](https://github.com/medizininformatik-initiative/mii-kds-module-template/compare/v0.14.0...v0.15.0) (2026-11-27)
 
 
