@@ -34,24 +34,25 @@ updates:
         patterns: ["*"]
         exclude-patterns: ["medizininformatik-initiative/mii-kds-module-template*"]
 
+  # >>> template repository only
+  # Not in modules: scripts/ and .devcontainer/ are synced files there
+  # (ADR 0016), so a Dependabot PR would change files the next sync
+  # overwrites. Modules get these updates with the sync.
   # npm — the publication scripts (scripts/*.mjs) are dependency-free today,
   # but a root package.json may land with them. Until a manifest exists,
   # Dependabot logs a non-fatal "no manifest found" error for this entry and
   # continues with the other entries — safe to ship ahead of the file.
   # Do NOT point this at a FHIR package manifest (e.g. a vendored
   # ig-template/package/package.json): its dependencies are FHIR packages
-  # that do not exist on npmjs — Dependabot would misread them.
+  # that do not exist on npmjs — Dependabot would misread them. A module's
+  # root package.json is often such a manifest (the Java validation reads
+  # it), which is one more reason the entry stays out of modules.
   - package-ecosystem: npm
     directory: "/"
     schedule:
       interval: weekly
       day: monday
     target-branch: dev
-
-  # >>> template repository only
-  # Not in modules: .devcontainer/ is a synced file there (ADR 0016), so a
-  # Dependabot PR would change a file the next sync overwrites. Modules get
-  # feature updates with the sync.
   # Dev container (.devcontainer/devcontainer.json). It is image-only — no
   # Dockerfile — so the `docker` ecosystem (which reads Dockerfiles) would
   # find nothing; the `devcontainers` ecosystem is the right one. It updates
