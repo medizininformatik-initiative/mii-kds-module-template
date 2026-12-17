@@ -1,6 +1,6 @@
 # IG build + GitHub Pages branch preview.
 #
-# Purpose:   On every push to a non-release branch, run SUSHI + the HL7 IG
+# Purpose:   On every push, run SUSHI + the HL7 IG
 #            Publisher and deploy the rendered IG to the gh-pages branch under
 #            branches/<branch>/, so a reviewer sees the real result without a
 #            local build. The site ROOT and version-like paths stay reserved
@@ -17,9 +17,11 @@
 #            file (and cleanup-gh-pages.yml); it strips only the template's own
 #            release automation.
 #
-# Triggers:  push to every branch except main / gh-pages / fsh-generated, plus
-#            manual workflow_dispatch (rebuild one branch's preview). main and
-#            tags are reserved for formal publication and are NOT previewed here.
+# Triggers:  push to every branch except gh-pages / fsh-generated, plus manual
+#            workflow_dispatch (rebuild one branch's preview). Every branch, main
+#            included, previews below branches/<branch>/, whatever the module calls
+#            its integration branch. The root belongs to go-publish.yml, which
+#            publishes from a release tag, never from a push.
 #
 # Toggle:    vars.ENABLE_PREVIEW — ON by default. Set the repo variable
 #            to 'false' to skip the whole workflow (jobs show as "skipped", not
@@ -92,7 +94,6 @@ on:
   push:
     branches:
       - "**"
-      - "!main"
       - "!gh-pages"
       - "!fsh-generated"
   workflow_dispatch:
@@ -531,7 +532,7 @@ jobs:
         run: docker rm --force preview-nginx >/dev/null 2>&1 || true
 
       - name: Publish preview to gh-pages/branches/<branch>/
-        if: ${{ steps.build.outputs.mode == 'full' && github.ref_name != 'main' && github.ref_name != 'gh-pages' }}
+        if: ${{ steps.build.outputs.mode == 'full' && github.ref_name != 'gh-pages' }}
         shell: bash
         env:
           REPO: ${{ github.repository }}
@@ -603,7 +604,7 @@ jobs:
           git push origin gh-pages
 
       - name: Preview URL
-        if: ${{ steps.build.outputs.mode == 'full' && github.ref_name != 'main' && github.ref_name != 'gh-pages' }}
+        if: ${{ steps.build.outputs.mode == 'full' && github.ref_name != 'gh-pages' }}
         shell: bash
         run: |
           base="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/branches/${GITHUB_REF_NAME}"
@@ -616,14 +617,14 @@ jobs:
       # pipeline (Settings → Pages → GitHub Actions). Mirrors go-publish.yml's
       # tar + github-pages artifact + deploy-pages pairing (verified pins).
       - name: Package gh-pages tree as a Pages artifact
-        if: ${{ steps.build.outputs.mode == 'full' && github.ref_name != 'main' && github.ref_name != 'gh-pages' && vars.PAGES_ACTIONS_ENABLED == 'true' }}
+        if: ${{ steps.build.outputs.mode == 'full' && github.ref_name != 'gh-pages' && vars.PAGES_ACTIONS_ENABLED == 'true' }}
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: gh-pages
 
   deploy:
     name: Deploy GitHub Pages (Actions mode)
-    if: ${{ vars.ENABLE_PREVIEW != 'false' && needs.build.outputs.mode == 'full' && github.ref_name != 'main' && github.ref_name != 'gh-pages' && vars.PAGES_ACTIONS_ENABLED == 'true' }}
+    if: ${{ vars.ENABLE_PREVIEW != 'false' && needs.build.outputs.mode == 'full' && github.ref_name != 'gh-pages' && vars.PAGES_ACTIONS_ENABLED == 'true' }}
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -643,7 +644,7 @@ jobs:
     name: Report preview URL
     # Separate from the build job (which touches the terminology secrets) so the
     # literal repository URL is never masked in the summary or the PR comment.
-    if: ${{ vars.ENABLE_PREVIEW != 'false' && needs.build.outputs.mode == 'full' && github.ref_name != 'main' && github.ref_name != 'gh-pages' }}
+    if: ${{ vars.ENABLE_PREVIEW != 'false' && needs.build.outputs.mode == 'full' && github.ref_name != 'gh-pages' }}
     needs: build
     runs-on: ubuntu-latest
     permissions:
