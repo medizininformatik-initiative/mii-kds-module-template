@@ -23,7 +23,7 @@ dieser Vorlage fehlerfrei läuft**. Jeder Block nennt zuerst die Quellzeile und
 zeigt dann das Ergebnis. Zeile kopieren, Artefaktnamen ändern, Seite löschen.
 
 <div class="ig-highlight ig-highlight-blue">
-<h5>Was diese Seite ist</h5>
+<h3>Was diese Seite ist</h3>
 Eine mitgelieferte, lebende Demonstration der Modulvorlage. Lesen Sie den
 Quelltext dieser Seite neben ihrer Darstellung, übernehmen Sie, was Sie
 brauchen, und löschen Sie die Seite anschließend.
@@ -1140,7 +1140,7 @@ keine davon ist abgekündigt. Das Rezept erläutert, wo die einzelnen Direktiven
 dokumentiert sind und welche überhaupt dokumentiert sind.
 
 <div class="ig-highlight ig-highlight-green">
-<h5>Eine Direktive zeigen, ohne sie auszuführen</h5>
+<h4>Eine Direktive zeigen, ohne sie auszuführen</h4>
 Oben kommen zwei Maskierungen vor, weil zwei Engines nacheinander laufen. Der
 eigene Liquid-Durchlauf des Publishers läuft <em>vor</em> Jekyll und
 beansprucht acht Keywords für sich: <code>sql</code>, <code>fragment</code>,
@@ -1161,7 +1161,7 @@ Publisher es unangetastet lässt und Jekyll es nicht parsen kann.
 </div>
 
 <div class="ig-highlight ig-highlight-green">
-<h5>Bevor Sie sich darauf verlassen</h5>
+<h4>Bevor Sie sich darauf verlassen</h4>
 Die drei Familien in den Abschnitten 1 bis 3 sind dokumentiert und stabil.
 Mehrere benachbarte Mechanismen sind es nicht — manche sind implementiert,
 tauchen aber in keiner Dokumentation auf, und eine ist dokumentiert, läuft aber
