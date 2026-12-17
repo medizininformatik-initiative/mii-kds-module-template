@@ -20,7 +20,7 @@ in this scaffold**. Each block gives the source line first, then what it
 produces. Copy the line, change the artifact name, delete the page.
 
 <div class="ig-highlight ig-highlight-blue">
-<h5>What this page is</h5>
+<h3>What this page is</h3>
 A live demonstration shipped with the module scaffold. Read the source of this
 page next to the rendering, copy what you need, then delete the page.
 <strong>The step-by-step version is</strong>
@@ -260,7 +260,7 @@ is deprecated. The recipe explains where each is documented, and which are
 documented at all.
 
 <div class="ig-highlight ig-highlight-green">
-<h5>Showing a directive without running it</h5>
+<h4>Showing a directive without running it</h4>
 Two escapes appear above, because two engines run in sequence. The Publisher's
 own Liquid pass runs <em>before</em> Jekyll and claims eight keywords:
 <code>sql</code>, <code>fragment</code>, <code>json</code>,
@@ -281,7 +281,7 @@ Jekyll cannot parse it.
 </div>
 
 <div class="ig-highlight ig-highlight-green">
-<h5>Before you rely on any of this</h5>
+<h4>Before you rely on any of this</h4>
 The three families in sections 1 to 3 are documented and stable. Several
 neighbouring mechanisms are not — some are implemented but appear in no
 documentation, and one is documented but does not run. The recipe lists which is
