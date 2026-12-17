@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.0.2](https://github.com/medizininformatik-initiative/mii-kds-module-template/compare/v1.0.1...v1.0.2) (2026-12-17)
+
+
+### Bug Fixes
+
+* **ci:** the preview push retries when another workflow wrote gh-pages first ([#133](https://github.com/medizininformatik-initiative/mii-kds-module-template/issues/133)) ([3249f6e](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/3249f6ec3bb25ca88f7bac9d824f2505a406dee1))
+
+
+### Toolchain and maintenance
+
+* back-merge main into dev after release 1.0.1 ([8507e06](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/8507e061c95e524a3ffbdb7939ba7ded9a1a00c4))
+* **release:** dev → main (1.0.2) ([bfafc33](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/bfafc33899332c6fc995a4a9e88566bd7fa5a1f6))
+
 ## [1.0.1](https://github.com/medizininformatik-initiative/mii-kds-module-template/compare/v1.0.0...v1.0.1) (2026-12-17)
 
 
