@@ -601,7 +601,18 @@ jobs:
             exit 0
           fi
           git commit -m "chore: preview ${BRANCH}"
-          git push origin gh-pages
+          # The gh-pages-writes group serializes the writers that share it, but
+          # not every writer is in it: on the template repo release-demo.yml
+          # runs in its own lane, and the merge of a release PR starts a preview
+          # of main and the release demo at the same time. The preview writes
+          # only branches/<branch>/, so a rebase onto the other push cannot
+          # conflict: retry with a rebase pull, bounded, as release-demo.yml does.
+          for attempt in 1 2 3 4 5; do
+            if git push origin gh-pages; then break; fi
+            [ "$attempt" = "5" ] && { echo "::error::gh-pages push failed after 5 attempts"; exit 1; }
+            git pull --rebase origin gh-pages
+            sleep $(( attempt * 5 ))
+          done
 
       - name: Preview URL
         if: ${{ steps.build.outputs.mode == 'full' && github.ref_name != 'gh-pages' }}
