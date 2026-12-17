@@ -1,5 +1,29 @@
 # Changelog
 
+## [1.0.1](https://github.com/medizininformatik-initiative/mii-kds-module-template/compare/v1.0.0...v1.0.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **ci:** modules no longer get the npm Dependabot entry ([b7b137e](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/b7b137ec596a06cc90d56f5ae5d1a59cfcd38ed2))
+* **ci:** preview every branch, main included ([94602ce](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/94602cea600a3ab7db15093d587a6bd964f67a8f))
+* **pages:** callout titles use the heading level the page outline needs ([14404e2](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/14404e2897d577995afed042ef701e2cfe6a2f0e))
+* **pages:** the ImplementationGuide page includes the expansion parameters and starts with content ([25fb9bd](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/25fb9bd6a9fc5a019a9aa9152c981d06b75a5a6c))
+
+
+### Toolchain and maintenance
+
+* back-merge main into dev after release 1.0.0 ([623d68d](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/623d68dc152a13a069d23890d9bb62a82ae3951f))
+* **ci:** the sync and validation callers pin release v1.0.0 ([#120](https://github.com/medizininformatik-initiative/mii-kds-module-template/issues/120)) ([b63f2e2](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/b63f2e2ed9b9e2869303e045e2b4d4ff39a82ec5))
+* collect the open fixes and the 2027.0.0 dependency versions for 1.0.1 ([#105](https://github.com/medizininformatik-initiative/mii-kds-module-template/issues/105), [#122](https://github.com/medizininformatik-initiative/mii-kds-module-template/issues/122), [#123](https://github.com/medizininformatik-initiative/mii-kds-module-template/issues/123), [#125](https://github.com/medizininformatik-initiative/mii-kds-module-template/issues/125), [#127](https://github.com/medizininformatik-initiative/mii-kds-module-template/issues/127), [#129](https://github.com/medizininformatik-initiative/mii-kds-module-template/issues/129)) ([71eb561](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/71eb561c77183d5e8dbdfb5a1e9492943da2d7c3))
+* **deps:** meta and base 2027.0.0 as the KDS cycle's versions ([d892225](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/d8922252a6642708858eef9c0923c9fd9af6b781))
+* **release:** dev → main (1.0.1) ([478ae0d](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/478ae0d805228f02236e6faf4db35762fbb3f2c7))
+
+
+### Documentation
+
+* correct the UML diagram recipe ([ae6fe65](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/ae6fe655cf6bc3fcbacca65935b9a0a6674187b2))
+
 ## [1.0.0](https://github.com/medizininformatik-initiative/mii-kds-module-template/compare/v0.15.0...v1.0.0) (2026-12-14)
 
 
