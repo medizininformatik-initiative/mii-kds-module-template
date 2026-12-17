@@ -1,8 +1,5 @@
 # Artefakt-Rendering (Demo) - MII Implementation Guide Module Template v2027.0.0-draft.1
 
-* [**Inhaltsverzeichnis**](toc.md)
-* **Artefakt-Rendering (Demo)**
-
 ## Artefakt-Rendering (Demo)
 
 Diese Seite enthält Übersetzungen aus der Originalsprache, in der der Leitfaden verfasst wurde. Informationen zu diesen Übersetzungen und Anweisungen zum Abgeben von Feedback zu den Übersetzungen finden Sie [hier](translationinfo.md).
@@ -11,7 +8,7 @@ Der IG Publisher erzeugt für jedes Profil, jede Extension, jedes ValueSet und j
 
 Diese Seite zeigt ein funktionierendes Beispiel für **jede Direktive, die in dieser Vorlage fehlerfrei läuft**. Jeder Block nennt zuerst die Quellzeile und zeigt dann das Ergebnis. Zeile kopieren, Artefaktnamen ändern, Seite löschen.
 
-##### Was diese Seite ist
+### Was diese Seite ist
 Eine mitgelieferte, lebende Demonstration der Modulvorlage. Lesen Sie den Quelltext dieser Seite neben ihrer Darstellung, übernehmen Sie, was Sie brauchen, und löschen Sie die Seite anschließend.
 **Die Schritt-für-Schritt-Fassung ist**
 [`docs/recipes/render-existing-artifacts.md`](https://github.com/medizininformatik-initiative/mii-kds-module-template/blob/main/docs/recipes/render-existing-artifacts.md)in diesem Repository. Dort ist jede Datei aufgeführt, die beim Löschen dieser Seite mit entfernt werden muss.
@@ -189,7 +186,7 @@ Vier Keywords des Publishers werden oben nicht demonstriert. Die Gründe sind es
 
 Ergänzen Sie das jeweils benötigte Artefakt, und die Direktive funktioniert — keine davon ist abgekündigt. Das Rezept erläutert, wo die einzelnen Direktiven dokumentiert sind und welche überhaupt dokumentiert sind.
 
-##### Eine Direktive zeigen, ohne sie auszuführen
+#### Eine Direktive zeigen, ohne sie auszuführen
 Oben kommen zwei Maskierungen vor, weil zwei Engines nacheinander laufen. Der eigene Liquid-Durchlauf des Publishers läuft
 **vor**Jekyll und beansprucht acht Keywords für sich:
 `sql`,
@@ -209,6 +206,6 @@ Bei einer reinen Jekyll-Direktive wie
 `{% include %}`ist es umgekehrt: Der Publisher sieht sie gar nicht an, also ist
 `{% raw %}`die richtige Maskierung — und das Ausrufezeichen ein Build-Fehler, weil der Publisher es unangetastet lässt und Jekyll es nicht parsen kann.
 
-##### Bevor Sie sich darauf verlassen
+#### Bevor Sie sich darauf verlassen
 Die drei Familien in den Abschnitten 1 bis 3 sind dokumentiert und stabil. Mehrere benachbarte Mechanismen sind es nicht — manche sind implementiert, tauchen aber in keiner Dokumentation auf, und eine ist dokumentiert, läuft aber nicht. Das Rezept führt auf, was worauf zutrifft, jeweils mit der Primärquelle.
 

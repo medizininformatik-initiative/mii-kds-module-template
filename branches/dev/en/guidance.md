@@ -1,8 +1,5 @@
 # Guidance - MII Implementation Guide Module Template v2027.0.0-draft.1
 
-* [**Table of Contents**](toc.md)
-* **Guidance**
-
 ## Guidance
 
 This section collects the domain guidance for implementing and using the **Module Template** module.

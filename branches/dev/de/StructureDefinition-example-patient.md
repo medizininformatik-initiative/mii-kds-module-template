@@ -1,18 +1,6 @@
 # Example Patient — template starter - MII Implementation Guide Module Template v2027.0.0-draft.1
 
-* [**Inhaltsverzeichnis**](toc.md)
-* [**Artefaktübersicht**](artifacts.md)
-* **Example Patient — template starter**
-
 ## Ressourcenprofil: Example Patient — template starter 
-
-| | |
-| :--- | :--- |
-| *Offizielle URL*:https://www.medizininformatik-initiative.de/fhir/modul-template/StructureDefinition/example-patient | *Version*:2027.0.0-draft.1 |
-| Active Stand: 2026-12-14 | *Maschinenlesbarer Name*:ExamplePatient |
-
- 
-Minimales Beispielprofil, das nur mit der Vorlage ausgeliefert wird, damit ein neu erstelltes Modul sofort eine gerenderte IG erzeugt. Kein MII-Artefakt — ersetzen Sie es durch die Profile Ihres Moduls. 
 
 **Usages:**
 
@@ -218,7 +206,7 @@ Weitere Repräsentationen des Profils: [CSV](../StructureDefinition-example-pati
   },
   "status" : "active",
   "experimental" : false,
-  "date" : "2026-12-14T14:54:59+00:00",
+  "date" : "2026-12-17T11:20:21+00:00",
   "publisher" : "NUM-DIZ",
   "_publisher" : {
     "extension" : [{

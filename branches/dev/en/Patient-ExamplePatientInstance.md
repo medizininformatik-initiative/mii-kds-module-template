@@ -1,9 +1,5 @@
 # Example: Max Mustermann-Testpatient - MII Implementation Guide Module Template v2027.0.0-draft.1
 
-* [**Table of Contents**](toc.md)
-* [**Artifacts Summary**](artifacts.md)
-* **Example: Max Mustermann-Testpatient**
-
 ## Example Patient: Example: Max Mustermann-Testpatient
 
 -------
@@ -14,7 +10,7 @@
 
 Profile: [Example Patient — template starter](StructureDefinition-example-patient.md) version: 2027.0.0-draft.1
 
-Security Label: [test health data (Details: ActReason code HTEST = 'test health data')](http://terminology.hl7.org/7.3.0/CodeSystem-v3-ActReason.html)
+Security Label: [test health data (Details: ActReason code HTEST = 'test health data')](http://terminology.hl7.org/7.5.0/CodeSystem-v3-ActReason.html)
 
 Max Mustermann-Testpatient Male, DoB: 1990-01-01
 

@@ -1,14 +1,6 @@
 # Startseite - MII Implementation Guide Module Template v2027.0.0-draft.1
 
-* [**Inhaltsverzeichnis**](toc.md)
-* **Startseite**
-
 ## Startseite
-
-| | |
-| :--- | :--- |
-| *Offizielle URL*:https://www.medizininformatik-initiative.de/fhir/modul-template/ImplementationGuide/mii-ig-template | *Version*:2027.0.0-draft.1 |
-| Active Stand: 2027-01-01 | *Maschinenlesbarer Name*:MII_IG_Template |
 
 Diese Seite enthält Übersetzungen aus der Originalsprache, in der der Leitfaden verfasst wurde. Informationen zu diesen Übersetzungen und Anweisungen zum Abgeben von Feedback zu den Übersetzungen finden Sie [hier](translationinfo.md).
 
@@ -29,12 +21,12 @@ Diese Spezifikation beschreibt die FHIR-Repräsentation des Kerndatensatz-(KDS-)
 
 Dieser Implementierungsleitfaden richtet sich an:
 
-##### Implementierende
+#### Implementierende
 
 Datenintegrationszentren (DIZ), Software-Entwickelnde und System-Architekt:innen, die FHIR-basierte Lösungen umsetzen.
  → siehe [Profile](profiles.md) und [Logische Modelle](logical-models.md).
 
-##### Forschende
+#### Forschende
 
 Wissenschaftler:innen, die KDS-Daten für die medizinische Forschung nutzen.
  → siehe [Anleitung für Forschende](researcher-guidance.md).

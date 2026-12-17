@@ -7,15 +7,15 @@
   "status" : "active",
   "package-id" : "de.medizininformatikinitiative.kerndatensatz.template",
   "ig-ver" : "2027.0.0-draft.1",
-  "date" : "Mon, 14 Dec, 2026 14:54:59 +0000",
-  "dateISO8601" : "2026-12-14T14:54:59+00:00",
-  "errs" : 8,
-  "warnings" : 105,
-  "hints" : 125,
+  "date" : "Thu, 17 Dec, 2026 11:20:21 +0000",
+  "dateISO8601" : "2026-12-17T11:20:21+00:00",
+  "errs" : 0,
+  "warnings" : 14,
+  "hints" : 124,
   "broken-links" : 0,
   "suppressed-hints" : 0,
   "suppressed-warnings" : 0,
   "version" : "4.0.1",
   "tool" : "6.0.0-snapshot1 (3)",
-  "maxMemory" : 1910351872
+  "maxMemory" : 1885261824
 }
