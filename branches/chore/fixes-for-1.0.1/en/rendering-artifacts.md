@@ -6,7 +6,7 @@ The IG Publisher generates a page for every profile, extension, value set and ex
 
 This page shows a working example of **every directive that runs without error in this scaffold**. Each block gives the source line first, then what it produces. Copy the line, change the artifact name, delete the page.
 
-##### What this page is
+### What this page is
 A live demonstration shipped with the module scaffold. Read the source of this page next to the rendering, copy what you need, then delete the page.
 **The step-by-step version is**
 [`docs/recipes/render-existing-artifacts.md`](https://github.com/medizininformatik-initiative/mii-kds-module-template/blob/main/docs/recipes/render-existing-artifacts.md)in this repository. It lists every file to remove when you delete this page.
@@ -184,7 +184,7 @@ Four of the Publisher's keywords are not demonstrated above, for reasons worth k
 
 Add the artifact each one needs and the directive starts working — none of them is deprecated. The recipe explains where each is documented, and which are documented at all.
 
-##### Showing a directive without running it
+#### Showing a directive without running it
 Two escapes appear above, because two engines run in sequence. The Publisher's own Liquid pass runs
 **before**Jekyll and claims eight keywords:
 `sql`,
@@ -204,6 +204,6 @@ For a plain Jekyll tag such as
 `{% include %}`it is the other way round: the Publisher never looks at it, so
 `{% raw %}`is the correct escape — and the exclamation mark is a build error, because the Publisher leaves it alone and Jekyll cannot parse it.
 
-##### Before you rely on any of this
+#### Before you rely on any of this
 The three families in sections 1 to 3 are documented and stable. Several neighbouring mechanisms are not — some are implemented but appear in no documentation, and one is documented but does not run. The recipe lists which is which, with the primary source for each.
 
