@@ -33,8 +33,9 @@
 # `secrets: inherit`).
 #
 # Robust against older modules: a missing scripts/seed-comparison-cache.sh skips
-# the comparison seed, and the FHIR settings step completes a missing or old
-# .github/fhir-settings.json (template trust, proxy allowlist).
+# the comparison seed, a scripts/convention-check.mjs without the artifact pass
+# skips the MII naming-rule check, and the FHIR settings step completes a
+# missing or old .github/fhir-settings.json (template trust, proxy allowlist).
 #
 name: IG build and preview (reusable)
 
@@ -93,6 +94,7 @@ jobs:
     timeout-minutes: 90
     outputs:
       mode: ${{ steps.build.outputs.mode }}
+      naming-rules: ${{ steps.naming.outputs.result }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -261,6 +263,34 @@ jobs:
             echo "mode=full" >> "${GITHUB_OUTPUT}"
             echo "IG template reference present — running the full IG Publisher build + preview."
           fi
+
+      - name: Check the MII naming rules on the compiled resources
+        # The MII naming rules (A1-A7 of the module's synced
+        # scripts/convention-check.mjs; until template 2.0.0 the Firely
+        # quality-control rules in qc/custom.rules.yaml) on the resources SUSHI
+        # just compiled. Report now, fail at the end: the preview is still
+        # built, published and announced, and the job `naming-rules` below
+        # fails the run when this step found violations. The script writes its
+        # result table to the job summary. A module whose synced script has no
+        # artifact pass yet skips the check (ADR 0016). On the template
+        # repository the self-check substitution above has resolved the
+        # placeholders; the script leaves the scaffold's starter profile and
+        # example out of the naming rules and reports a placeholder that is
+        # still there as parameterized, not as a violation.
+        id: naming
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -uo pipefail
+          if ! grep -qs -- '--artifacts' scripts/convention-check.mjs; then
+            echo "result=skipped" >> "${GITHUB_OUTPUT}"
+            echo "::notice::scripts/convention-check.mjs has no artifact pass yet, so the MII naming rules are not checked. The next script sync brings it."
+            exit 0
+          fi
+          status=0
+          node scripts/convention-check.mjs --artifacts fsh-generated/resources || status=$?
+          if [ "${status}" -eq 0 ]; then echo "result=pass" >> "${GITHUB_OUTPUT}"; else echo "result=fail" >> "${GITHUB_OUTPUT}"; fi
+          exit "${status}"
 
       - name: Install Graphviz
         if: ${{ steps.build.outputs.mode == 'full' }}
@@ -724,3 +754,20 @@ jobs:
         if: ${{ steps.preview_comment.outcome == 'failure' }}
         shell: bash
         run: echo "::warning::The preview was deployed, but the PR comment could not be updated. The preview URL is in the build job summary."
+
+  naming-rules:
+    name: MII naming rules
+    # Fails the run when the build job's naming-rule check found violations.
+    # A job of its own because deploy and announce need a successful build
+    # job: failing the build job would keep the preview from being deployed
+    # (PAGES_ACTIONS_ENABLED) and from being announced on the pull request.
+    if: ${{ !cancelled() && needs.build.outputs.naming-rules == 'fail' }}
+    needs: build
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Fail on MII naming-rule violations
+        shell: bash
+        run: |
+          echo "::error::The compiled resources break MII naming rules (scripts/convention-check.mjs --artifacts). The build job's summary lists each violation; the preview was built and published anyway."
+          exit 1

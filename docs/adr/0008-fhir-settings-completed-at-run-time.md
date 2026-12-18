@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-27
+- Last amended: 2026-12-18
 
 ## Context
 
@@ -25,3 +26,7 @@
 ## Revisit when
 
 Every major IG Publisher version: check the settings keys (new mandatory entries like `trustedTemplates`).
+
+## Amendments
+
+- 2026-12-18: Since template 2.0.0 no Firely tool validates in CI ([0018](0018-validation-without-simplifier.md)); Firely Terminal runs only in `publish-simplifier.yml`, to upload a finished package. Validation runs with the HL7 Java tools only.

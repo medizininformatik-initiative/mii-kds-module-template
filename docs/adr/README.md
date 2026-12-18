@@ -15,8 +15,9 @@ Why the template and the module pipeline work the way they do. Format and lifecy
 | [0009](0009-su-termserv-access.md) | SU-TermServ access: strict, with a switchable host | Accepted |
 | [0010](0010-repairing-upstream-packages-in-ci.md) | Upstream packages that are unusable as published are repaired in CI | Accepted (transitional) |
 | [0011](0011-publication-paths.md) | Publication paths are detected from the package | Accepted |
-| [0012](0012-fsh-generated-by-publication-path.md) | fsh-generated is committed only where Simplifier builds the package | Accepted (transitional) |
+| [0012](0012-fsh-generated-by-publication-path.md) | fsh-generated is committed only where Simplifier builds the package | Superseded by [0018](0018-validation-without-simplifier.md) |
 | [0013](0013-terminologies-and-zts-packages.md) | Terminologies come from SU-TermServ; ZTS packages only as dependencies | Accepted |
 | [0014](0014-ai-assistance-is-disclosed.md) | AI assistance is disclosed | Accepted (templates); open (modules) |
 | [0016](0016-three-channels-from-template-to-module.md) | Three channels carry the template to a module | Accepted |
 | [0017](0017-dependency-versions-one-owner-each.md) | Each dependency version has one owner; modules follow their pinned template release | Accepted |
+| [0018](0018-validation-without-simplifier.md) | Validation without Simplifier; CI no longer commits fsh-generated | Accepted |

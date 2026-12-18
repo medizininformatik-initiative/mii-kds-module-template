@@ -86,13 +86,47 @@ Base-template facts verified against
 > byte-stable; updates arrive as reviewable dependency-bump PRs instead of
 > silently via a floating `#current`.
 
+### 1c. Naming rules on the compiled resources (MODULE IGs)
+
+Checked by `node scripts/convention-check.mjs --artifacts [dir]` in the JSON
+resources SUSHI compiled (default `fsh-generated/resources`); `ci_build.yml`
+runs it after SUSHI. The module values come from `sushi-config.yaml`; while
+they are `{{PLACEHOLDER}}`s, A3, A4 and A7 are *parameterized* (a failure with
+`--release`). Until template 2.0.0 these were the Firely quality-control rules
+in `qc/custom.rules.yaml`; the rule names are kept. Not read:
+`package.json`, `fsh-index.json`, `menu.xml`. Left out of A4–A7: the scaffold
+starters `StructureDefinition-example-patient.json` and
+`Patient-ExamplePatientInstance.json`. *Conformance resources* are
+StructureDefinition, ValueSet, CodeSystem, ConceptMap, StructureMap,
+NamingSystem, SearchParameter, CapabilityStatement, OperationDefinition and
+ImplementationGuide; *prefixes* are PR, EX, LM, VS, CS, CM, SM, NS, SP, CPS,
+OD, IG, QST, OBSDEF, MSR, EXA, PARAM (wiki, Namenskonventionen).
+
+| # | Rule | Applies to | Check |
+|---|------|------------|-------|
+| A1 | *local* — `unique-names` | conformance resources | `name` is unique across them |
+| A2 | *local* — `unique-canonicals` | every resource with a `url` | `url` is unique |
+| A3 | *local* — `version-filled` | conformance resources | `version` equals `sushi-config.yaml` → `version` |
+| A4 | *wiki* — `naming-convention-id` | every resource, examples included | `id` matches `^mii-<prefix>-<slug>`; `<slug>` is the last segment of the canonical after `modul-` (`…/fhir/modul-mikrobio` → `mikrobio`, `…/fhir/ext/modul-mtb` → `mtb`) |
+| A5 | *wiki* — `naming-convention-name` | conformance resources | `name`, if present, starts with `MII_<PREFIX>_` |
+| A6 | *wiki* — `naming-convention-title` | conformance resources except the ImplementationGuide (its title is M4) | `title`, if present, starts with `MII <PREFIX> ` |
+| A7 | *wiki* — `naming-convention-url` | conformance resources | `url`, if present, lies below the configured `canonical` (any of the three spaces, as configured) |
+
+A5 and A6 stop at the prefix: the module part after it cannot be derived from
+the configuration (the Molecular Tumor Board module, canonical
+`…/fhir/ext/modul-mtb`, names its profiles `MII_PR_MTB_DE_…`). Three rules of
+the old set are not ported, because the IG Publisher and the HL7 validator
+report them: `valid-ids` (`Resource_RES_ID_Malformed_*`), `valid-names` (the R4
+invariant sdf-0) and `no-snapshot` (SUSHI writes no snapshot; the publisher
+regenerates it and reports `SNAPSHOT_EXISTING_PROBLEM`).
+
 ---
 
 ## Section 2 — Advisory wiki-drift checks (report `OK`/`DEVIATION`/`UNCLEAR`; never fail)
 
 | Area | Repo artifact | Wiki page | Check point | Applies to |
 |------|---------------|-----------|-------------|------------|
-| Naming conventions (prefixes) | `qc/custom.rules.yaml` (id/name regex rules) | Namenskonventionen für FHIR‐Ressourcen in der MII | Does the rule set cover the wiki's current prefix list (PR, EX, LM, VS, CS, CM, SM, NS, SP, CPS, OD, IG, QST, OBSDEF, MSR, EXA, PARAM)? | Module |
+| Naming conventions (prefixes) | `scripts/convention-check.mjs` (`MII_PREFIXES`, rules A4–A7) | Namenskonventionen für FHIR‐Ressourcen in der MII | Does the prefix list cover the wiki's current one (PR, EX, LM, VS, CS, CM, SM, NS, SP, CPS, OD, IG, QST, OBSDEF, MSR, EXA, PARAM)? | Module |
 | Naming conventions (name) | `input/fsh/*.fsh` | Namenskonventionen → Element name | `name` in Upper_Snake_Case with resource-type prefix? | Module |
 | Naming conventions (id) | `input/fsh/*.fsh` | Namenskonventionen → Element id | `id` kebab-case, ≤ 64 chars, corresponds to `name`? | Module |
 | Naming conventions (title) | `input/fsh/*.fsh` | Namenskonventionen → Element title | Pattern `MII <Präfix> <ModulAbk> <Beschreibung>`? | Module |
@@ -101,12 +135,12 @@ Base-template facts verified against
 | Language (template mechanism) | `includes/*.html`, `content/assets/css/` | Namenskonventionen → Sprache | Do the header/footer/CSS overrides render correct text in every offered language? `site.data.stringsBase[include.lang]` is the default route; the footer's hard-coded label branch is a recorded deviation (the template repo's `docs/styleguide.md` §6), not a finding. See the `ig-translate` skill in `ig-template-mii-kds` (template-owner scope; this repo carries no such skill). | Template repo |
 | Terminology (versions) | terminology documentation, `sushi-config.yaml` | Terminology Version Policy | Dated SNOMED INTERNATIONAL version per CalVer release? | Module |
 | Terminology (instance data) | profiles/documentation | Terminology Version Policy | `Coding.version` required for ICD-10-GM/OPS/ATC? | Module |
-| CI (validation) | `.github/workflows/` | GitHub Reusable Validation Workflows | Are `ci_dotnet_validation.yml` + `ci_java_validation.yml` consumed via `workflow_call` (pinned to a fixed ref) instead of reimplemented? Canonical home since kerndatensatz-meta#251: `medizininformatik-initiative/mii-kds-module-template/.github/workflows/`. A pin to `kerndatensatz-meta@<SHA>` (the former `master` home) still resolves: report it as a recommended re-pin, not a deviation. The wiki page still names `@master` — report that as wiki drift. | Module |
-| CI (required files) | `qc/custom.rules.yaml`, `advisor.json` | GitHub Reusable Validation Workflows | Both files present, paths per the wiki folder structure? | Module |
+| CI (validation) | `.github/workflows/` | GitHub Reusable Validation Workflows | Is `ci_java_validation.yml` consumed via `workflow_call` (pinned to a fixed ref) instead of reimplemented? Canonical home since kerndatensatz-meta#251: `medizininformatik-initiative/mii-kds-module-template/.github/workflows/`. A pin to `kerndatensatz-meta@<SHA>` (the former `master` home) still resolves: report it as a recommended re-pin, not a deviation. The wiki page still names `@master` and the .NET workflow `ci_dotnet_validation.yml`, which template 2.0.0 removed (ADR 0018) — report both as wiki drift; a module still calling the .NET workflow is behind the template. | Module |
+| CI (required files) | `advisor.json` | GitHub Reusable Validation Workflows | Present at the repo root? The wiki also asks for `qc/custom.rules.yaml`; since template 2.0.0 nothing reads it (the rules are Section 1c) — report the wiki's demand as wiki drift and a module's leftover file as removable. | Module |
 | Release | release workflow / process docs | Module Release Workflow | Modules: `release/vYYYY.n.n` branch → PR to `main` → tag per wiki. Template repos deliberately use SemVer/Release Please instead — for them, only report that the divergence is documented. | Both (different expectations) |
 | Notification | release workflow (`NOTIFY_ZULIP` step) | GitHub Reusable Validation Workflows | Release notification to Zulip, stream `MII-Kerndatensatz`? | Both |
 | Dev container | `.devcontainer/devcontainer.json` | Dev Container ‐ IG Publisher | Image `ghcr.io/cybernop/vscode-ig-publisher:…`, `.fhir` bind mount? | Both |
-| Folder structure | repo root | Übersicht Ordnerstruktur ‐ Forge-basiertes KDS-Modul / GitHub Reusable Validation Workflows | Module: `input/fsh/`, `fsh-generated/resources/`, `qc/`, `advisor.json`, `sushi-config.yaml`. Template repo: `package/`, `includes/`, `content/` mirroring the base template layout. | Both (different expectations) |
+| Folder structure | repo root | Übersicht Ordnerstruktur ‐ Forge-basiertes KDS-Modul / GitHub Reusable Validation Workflows | Module: `input/fsh/`, `advisor.json`, `sushi-config.yaml`; `fsh-generated/` is build output, committed by no workflow since template 2.0.0 (ADR 0018), and `qc/` is no longer read — report the wiki's listing of both as wiki drift. Template repo: `package/`, `includes/`, `content/` mirroring the base template layout. | Both (different expectations) |
 
 ## Wiki pages (verified to exist, 2026-07-21)
 

@@ -40,7 +40,7 @@ Please, previews its own demo build, and monitors its own dependencies.
 | `release-please.yml` | push to `main` | Opens the SemVer release PR (tag + changelog) | `ENABLE_RELEASE_PLEASE` (ON) | **REMOVED by bootstrap** |
 | `notify-zulip.yml` | called by `release-please.yml` when it cuts a release; `release: published` for a hand-made release | Announces the template release to the MII Zulip (topic *Template Releases*) | `ENABLE_ZULIP_ANNOUNCE` (ON) · `ANNOUNCE_PUBLIC_ZULIP` (OFF) | **REMOVED by bootstrap** |
 | `pr-title.yml` | pull request | Checks the PR title for Conventional Commits (it becomes the squash commit Release Please reads) | — | **REMOVED by bootstrap** |
-| `ci_dotnet_validation.yml`, `ci_java_validation.yml` | `workflow_call` only (reusable) | The MII reusable validation workflows (SUSHI + Simplifier QC; HL7 Java validator against SU-TermServ), hosted here for every KDS module since kerndatensatz-meta#251. Callers pin `uses: medizininformatik-initiative/mii-kds-module-template/.github/workflows/ci_*.yml@<commit-SHA> # vX.Y.Z` | — (the caller's `ENABLE_VALIDATION`) | **REMOVED by bootstrap** |
+| `ci_java_validation.yml` | `workflow_call` only (reusable) | The MII reusable validation workflow (SUSHI + HL7 Java validator against SU-TermServ), hosted here for every KDS module since kerndatensatz-meta#251. Callers pin `uses: medizininformatik-initiative/mii-kds-module-template/.github/workflows/ci_java_validation.yml@<commit-SHA> # vX.Y.Z`. Its .NET counterpart `ci_dotnet_validation.yml` (Firely Terminal + Simplifier quality control) was removed in 2.0.0 ([ADR 0018](adr/0018-validation-without-simplifier.md)) | — (the caller's `ENABLE_VALIDATION`) | **REMOVED by bootstrap** |
 | `ci_sync_scripts.yml`, `ci_sync_ig_template.yml` | `workflow_call` only (reusable) | The syncs of the synced files and of the vendored IG template ([ADR 0016](adr/0016-three-channels-from-template-to-module.md)), hosted here because a workflow cannot be synced into a module. Callers pin `uses: medizininformatik-initiative/mii-kds-module-template/.github/workflows/ci_sync_*.yml@<commit-SHA> # vX.Y.Z`; `ci_sync_ig_template.yml` takes the optional input `ig-template-ref` | — (the caller's `ENABLE_SCRIPT_SYNC` / `ENABLE_TEMPLATE_SYNC`) | **REMOVED by bootstrap** |
 | `.github/actions/zts-packages/` | composite action (`uses:`) | Installs FHIR packages that exist only on the BfArM ZTS into the package cache, before SUSHI, the IG Publisher or the validator need them. Callers pin `uses: medizininformatik-initiative/mii-kds-module-template/.github/actions/zts-packages@<commit-SHA>`. See [§ FHIR packages from the BfArM ZTS](#fhir-packages-from-the-bfarm-zts) | — | **REMOVED by bootstrap** |
 | `.github/actions/su-termserv-proxy/` | composite action (`uses:`) | The SU-TermServ client-certificate proxy as one copy for every workflow (#50): starts nginx on `127.0.0.1:8090` for the host in `SU_TERMSERV_HOST`, or selects the `tx.fhir.org` fallback when no certificate is configured, and writes the effective FHIR settings file ([ADR 0008](adr/0008-fhir-settings-completed-at-run-time.md), [ADR 0009](adr/0009-su-termserv-access.md)). **No workflow uses it yet**; the workflows still carry their own copy of these steps until they are switched. Callers pin `uses: medizininformatik-initiative/mii-kds-module-template/.github/actions/su-termserv-proxy@<commit-SHA>` | — | **REMOVED by bootstrap** |
@@ -73,7 +73,7 @@ Everything below **propagates** to a module (the bootstrap keeps it). This is ho
 | --- | --- | --- | --- | --- | --- |
 | `ig-publisher.yml` | push to any branch except `gh-pages`/`fsh-generated`; `workflow_dispatch` | Builds the IG (SUSHI + IG Publisher) and deploys a preview. **On this template repo only**, the self-check build also demonstrates a version comparison at `comparison-demo/` in the preview, rendered with the FHIR validator's `-compare` (the publisher's own `version-comparison` needs a formal publication history at the canonical, which the scaffold never has): the last dev preview's package is relabelled `2027.0.0-draft.0` and compared to the build — on `dev` a self-comparison (what a no-changes report looks like), on a feature branch the real delta against `dev`. A created module enables `version-comparison` from its second formal publication. **On this template repo only**, every preview deploy also regenerates the `gh-pages` root index (`scripts/gen-pages-index.mjs`) | `gh-pages/branches/<branch>/` + PR comment + `qa.xml` job summary | `ENABLE_PREVIEW` (ON) · `ENABLE_QA_SUMMARY` (ON) · `ENABLE_VERSION_COMPARISON` (ON; `false` disables the whole feature — the publisher's `version-comparison` in every build workflow, including `release-demo.yml`, *and* the template repo's demo report) | no |
 | `cleanup-gh-pages.yml` | schedule (Sun 00:00 UTC); `workflow_dispatch` (input `dry_run`: list stale previews without deleting) | Prunes previews of deleted branches; keeps root + version paths. Removes nothing while merged branches remain, so turn on "Automatically delete head branches" ([first-run setup](recipes/first-run-setup.md)) | pruned `gh-pages` | `ENABLE_PREVIEW` (ON) | no |
-| `validation.yml` | push to `dev`/`main`; any pull request; `workflow_dispatch` | Runs the **MII reusable validation** workflows | validation report | `ENABLE_VALIDATION` (ON) | no (skips on the template repo itself) |
+| `validation.yml` | push to `dev`/`main`; any pull request; `workflow_dispatch` | Runs the **MII reusable validation** workflow (HL7 Java validator against SU-TermServ; skips without the certificate) | validation report | `ENABLE_VALIDATION` (ON) | no (skips on the template repo itself) |
 | `convention-check.yml` | push/PR to `dev`/`main`/`release/**`; `workflow_dispatch` (input `strict`: force release mode) | The **single** convention checker: metadata-contract patterns (hard on release branches) + the optional-page decision gate (M9, `docs/optional-pages.md`) + the language-model guard (`scripts/language-model-check.sh`) + the offline test suites (`scripts/*.test.mjs`, and on the template repo `scripts/*.template-test.mjs`); the advisory repo ↔ MII-wiki drift review is a manual review, not part of this workflow | check result | `ENABLE_CONVENTION_CHECK` (ON) | no |
 | `module-release.yml` | push of a CalVer tag `vYYYY.n.n`; `release: published` (the announcement); `workflow_dispatch` (dry run) | Builds, creates the GitHub Release, announces to the MII Zulip (topic *Releases*), hands off to `go-publish` | release | `ENABLE_MODULE_RELEASE` (ON) · `ENABLE_ZULIP_ANNOUNCE` (ON) | production publish is gated |
 | `go-publish.yml` | `workflow_dispatch` **only** | Production `-go-publish`; `publish:false` = full dry run by default | published IG | — | **always human-triggered** |
@@ -94,13 +94,27 @@ Notes:
   (the first sync of a module without the line needs it). There is no repository
   variable for it: the value is in the repository, where maintainers see and
   change it.
-- **The reusable validation needs two files in the repo root**, at fixed paths the
-  MII workflows read: `qc/custom.rules.yaml` (the Simplifier quality-control rule
-  set — MII naming conventions) and `advisor.json` (the errors the HL7 Java
-  validator may ignore). Both ship with the template; `qc/custom.rules.yaml`
-  carries `{{MODULE_SLUG}}`/`{{MODULE_NAME}}`/`{{CALVER_VERSION}}` placeholders
-  like the rest of the scaffold. The .NET job is configured upstream to always
-  pass, so a naming violation appears in its log, not as a red check.
+- **The reusable validation reads `advisor.json`** in the repo root (the errors
+  the HL7 Java validator may ignore); it ships with the template.
+- **The MII naming rules run in the IG build.** The reusable build
+  `ci_build.yml` runs `node scripts/convention-check.mjs --artifacts` right after
+  SUSHI, on `fsh-generated/resources`: unique names and canonicals, the module
+  version on every conformance resource, and the id, name, title and url
+  conventions (A1–A7, listed in
+  [check-matrix.md](../skills/wiki-consistency-check/references/check-matrix.md)).
+  The result table is in the build job's summary. The preview is built and
+  published anyway; the separate job *MII naming rules* then fails the run.
+  The module values come from `sushi-config.yaml`; `name` and `title` are
+  checked for the MII prefix only, because the module part after it cannot be
+  derived. Until template 2.0.0 the Firely quality control checked these rules
+  from `qc/custom.rules.yaml` in a .NET job that always passed; a module deletes
+  that file ([ADR 0018](adr/0018-validation-without-simplifier.md)). Three of
+  its rules are not ported because the IG Publisher and the validator report
+  them: `valid-ids`, `valid-names` and `no-snapshot`. A module
+  whose synced `scripts/convention-check.mjs` predates the artifact pass skips
+  the check with a notice. The check runs where `ig-publisher.yml` calls
+  `ci_build.yml`; the template's own `ig-publisher.yml`, which a new module
+  starts with, is a full copy of the build without it.
 - **Terminology** is auto-selected, not a toggle: builds use **SU-TermServ** when the
   client-cert secrets are present, else fall back to HL7 `tx.fhir.org` with a notice.
 - **Pages mode** (`vars.PAGES_ACTIONS_ENABLED`) chooses the gh-pages push vs the
@@ -130,7 +144,6 @@ covers the *secrets* that enable the gated features.
 | IG Publisher QA summary (`output/qa.xml` → job summary) | `ENABLE_QA_SUMMARY` | ON |
 | Preview deploy path | `PAGES_ACTIONS_ENABLED` | unset (gh-pages push mode) |
 | Reusable validation | `ENABLE_VALIDATION` | ON |
-| Commit `fsh-generated/resources` back to PR branches (needed when Simplifier builds the package; set `false` when the IG Publisher builds it) | `COMMIT_FSH_GENERATED` | ON |
 | Convention check | `ENABLE_CONVENTION_CHECK` | ON |
 | Dependency check | `ENABLE_DEPENDENCY_CHECK` | ON |
 | Security scan | `ENABLE_SECURITY_SCAN` | ON |
@@ -165,7 +178,7 @@ module's announcement is governed by `ZULIP_API_KEY` and `ENABLE_ZULIP_ANNOUNCE`
 alone.
 `IG_TEMPLATE_REPO_URL`, `SUSHI_VERSION` and `JAVA_VALIDATOR_VERSION` are plain
 variables, not toggles — the last two override the versions `validation.yml`
-passes to the MII reusable workflows, and unset means the pinned defaults there
+passes to the MII reusable workflow, and unset means the pinned defaults there
 (see [maintenance.md](maintenance.md#where-each-pin-lives-single-source-of-truth)).
 `QA_SUMMARY_INCLUDE` (`errors` | `warnings` | `all`; default `errors`) and
 `QA_SUMMARY_FILTERS` (line-separated `filename|messageId|detailsWildcard|location`
@@ -181,9 +194,8 @@ SUSHI, the IG Publisher and the validator cannot download those from the
 registry. The action `.github/actions/zts-packages` installs them into the FHIR
 package cache first. `ig-publisher.yml`, `module-release.yml`,
 `go-publish.yml` and `release-demo.yml` call it before SUSHI with the two
-variables below. The reusable `ci_java_validation.yml` and
-`ci_dotnet_validation.yml` take them as the inputs
-`ZTS_ACCEPTED_DOWNLOAD_CONDITIONS` and `ZTS_PACKAGES`, which `validation.yml`
+variables below. The reusable `ci_java_validation.yml` takes them as the
+inputs `ZTS_ACCEPTED_DOWNLOAD_CONDITIONS` and `ZTS_PACKAGES`, which `validation.yml`
 fills from the same variables.
 
 The action reads the direct dependencies in `sushi-config.yaml` and installs a

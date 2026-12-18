@@ -141,12 +141,13 @@ HL7 Java validator job **skips** (its upstream workflow has no fallback —
 without the certificate it would fail, not fall back). Note the expiry date: an expired
 certificate fails the handshake, so rotate before `notAfter`.
 
-## Simplifier login (the .NET validation job)
+## Simplifier login (package publication only, optional)
 
-`validation.yml` calls the MII reusable `ci_dotnet_validation.yml` (hosted in
-this repository's `.github/workflows/` since kerndatensatz-meta#251) with
-`secrets: inherit`; its Simplifier Quality-Control step signs in to
-[Simplifier](https://simplifier.net) with two repository secrets:
+Validation needs no Simplifier login: since template 2.0.0 the .NET job with
+its Simplifier quality control is gone, and the MII naming rules run in the IG
+build ([ADR 0018](adr/0018-validation-without-simplifier.md)). The two
+Simplifier secrets are read only by `publish-simplifier.yml`, the gated
+publication of the go-publish package to the Simplifier registry:
 
 ```sh
 R=<owner>/<your-module-repo>
@@ -154,17 +155,14 @@ gh secret set SIMPLIFIER_USERNAME --repo "$R"   # value on stdin
 gh secret set SIMPLIFIER_PASSWORD --repo "$R"
 ```
 
-They have no local equivalent, so they are inherited rather than mapped. Note
-that the .NET validator is configured to always pass — if the sign-in fails,
-the job is still green and only its **log** says so.
+⚠️ Credentials are not enough: Simplifier authorizes package publishing **per
+project**, so the account behind `SIMPLIFIER_USERNAME` must be granted publish
+rights (Editor/Admin membership) in the module's Simplifier project by a
+project admin — once per module. Without that grant the sign-in works and the
+publication fails.
 
-The same two secrets also drive `publish-simplifier.yml` (the gated registry
-publication of the go-publish package). ⚠️ For **publishing**, credentials are
-not enough: Simplifier authorizes package publishing **per project**, so the
-account behind `SIMPLIFIER_USERNAME` must be granted publish rights
-(Editor/Admin membership) in the module's Simplifier project by a project
-admin — once per module. QC sign-in works without that grant; publishing does
-not.
+A module that set these secrets only for the former validation job can delete
+them.
 
 ## Zulip release announcement (optional)
 

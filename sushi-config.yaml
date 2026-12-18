@@ -9,7 +9,7 @@
 # │ blocks and matter only once you enable that block.                                 │
 # │                                                                                    │
 # │ They occur in: this file, ig.ini, publication-request.json,                        │
-# │ qc/custom.rules.yaml, .github/workflows/go-publish.yml, the narrative pages        │
+# │ .github/workflows/go-publish.yml, the narrative pages                              │
 # │ (input/pagecontent, input/translations), the FSH sources (input/fsh, incl. the     │
 # │ rulesets library), input/resources and tests/.                                     │
 # │                                                                                    │

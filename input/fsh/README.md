@@ -33,4 +33,6 @@ to the RuleSet that needs them (`$exp`, `$spdx-license`, `$v3-ActReason`,
 header of `aliases.fsh` lists them so you do not re-declare them.
 
 Naming: follow the MII meta wiki page *Namenskonventionen für FHIR-Ressourcen
-in der MII*. Do not commit generated `fsh-generated/` output.
+in der MII*. The IG build checks the compiled resources against it
+(`node scripts/convention-check.mjs --artifacts` after `sushi .`). Do not commit
+generated `fsh-generated/` output.

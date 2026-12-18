@@ -16,8 +16,8 @@
 # Triggers:  workflow_dispatch ONLY. Registry publications are PERMANENT and
 #            cannot be removed; every one is a deliberate human action.
 #
-# Secrets:   SIMPLIFIER_USERNAME / SIMPLIFIER_PASSWORD — the same credentials
-#            the validation workflow's Simplifier QC uses (docs/secrets.md).
+# Secrets:   SIMPLIFIER_USERNAME / SIMPLIFIER_PASSWORD (docs/secrets.md). Only
+#            this workflow needs them; validation runs without Simplifier.
 #            ⚠️ Secrets alone are NOT sufficient: Simplifier package publishing
 #            is authorized PER PROJECT. The account behind the secrets must be
 #            a member with publish rights (Editor/Admin) of the Simplifier

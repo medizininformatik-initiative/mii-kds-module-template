@@ -1,8 +1,15 @@
 // Unit tests for the convention checker. Run with: node --test scripts/
 import { test } from "node:test";
-import { readFileSync } from "node:fs";
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
-import { evaluate, readTopLevel, readDependencies, readIgIniTemplate, scanOptionalPages } from "./convention-check.mjs";
+import {
+  evaluate, readTopLevel, readDependencies, readIgIniTemplate, scanOptionalPages,
+  evaluateArtifacts, readArtifacts, moduleSlug,
+} from "./convention-check.mjs";
 
 // A parameterized scaffold sushi-config, as this repo ships it.
 const SCAFFOLD = `id: mii-ig-{{MODULE_SLUG}}
@@ -375,5 +382,291 @@ test("scanOptionalPages pairs the languages of this repository's scaffold", () =
       "operations.md", "value-sets.md", "code-systems.md", "metadata.md"]) {
       assert.ok(names.includes(p), `${p} should be scanned as optional`);
     }
+  }
+});
+
+// ── the artifact pass (--artifacts): MII naming rules on compiled resources ──
+// A1–A7 replace the Firely quality-control rule set qc/custom.rules.yaml
+// (docs/adr/0018). Each rule gets a passing and a failing case.
+
+const MIKROBIO = "https://www.medizininformatik-initiative.de/fhir/modul-mikrobio";
+const MODULE_SUSHI = `id: mii-ig-mikrobiologie
+canonical: ${MIKROBIO}
+version: "2027.0.0"
+`;
+
+function conf(type, id, extra = {}) {
+  return {
+    file: `${type}-${id}.json`,
+    resource: { resourceType: type, id, url: `${MIKROBIO}/${type}/${id}`, version: "2027.0.0", ...extra },
+  };
+}
+
+// A small module as SUSHI writes it: a profile, a value set, the IG and two
+// examples. Every rule passes on it.
+function moduleResources() {
+  return [
+    conf("StructureDefinition", "mii-pr-mikrobio-probe", { name: "MII_PR_Mikrobio_Probe", title: "MII PR Mikrobio Probe" }),
+    conf("ValueSet", "mii-vs-mikrobio-keimzahl-loinc", { name: "MII_VS_Mikrobio_Keimzahl_LOINC", title: "MII VS Mikrobio Keimzahl [LOINC]" }),
+    conf("ImplementationGuide", "mii-ig-mikrobiologie", { name: "MII_IG_Mikrobiologie", title: "MII Implementation Guide Microbiology" }),
+    { file: "Patient-mii-exa-mikrobio-patient.json", resource: { resourceType: "Patient", id: "mii-exa-mikrobio-patient" } },
+    { file: "Organization-mii-exa-mikrobio-labor.json", resource: { resourceType: "Organization", id: "mii-exa-mikrobio-labor", name: "MII_PR_Mikrobio_Probe" } },
+  ];
+}
+
+function artifacts(resources, { sushiConfig = MODULE_SUSHI, release = false } = {}) {
+  return evaluateArtifacts({ sushiConfig, resources, release });
+}
+
+function rows(findings, id) {
+  return findings.filter((f) => f.id === id);
+}
+
+function status(findings, id) {
+  const r = rows(findings, id);
+  assert.ok(r.length > 0, `no finding for ${id}`);
+  return r.some((f) => f.status === "fail") ? "fail" : r[0].status;
+}
+
+const RULES = [
+  "A1 unique-names", "A2 unique-canonicals", "A3 version-filled", "A4 naming-convention-id",
+  "A5 naming-convention-name", "A6 naming-convention-title", "A7 naming-convention-url",
+];
+
+test("artifacts: a module that follows the MII naming rules passes all seven", () => {
+  const { ok, findings } = artifacts(moduleResources());
+  assert.equal(ok, true);
+  for (const id of RULES) assert.equal(status(findings, id), "pass", id);
+  assert.equal(status(findings, "A0 resources"), "pass");
+});
+
+test("artifacts: moduleSlug takes the canonical's last segment after modul-, in every canonical space", () => {
+  assert.equal(moduleSlug(MIKROBIO), "mikrobio");
+  assert.equal(moduleSlug("https://www.medizininformatik-initiative.de/fhir/ext/modul-mtb"), "mtb");
+  assert.equal(moduleSlug("https://www.medizininformatik-initiative.de/fhir/core/modul-labor/"), "labor");
+});
+
+test("artifacts: A1 unique-names fails on two conformance resources with one name", () => {
+  const list = moduleResources();
+  list.push(conf("ValueSet", "mii-vs-mikrobio-probe", { name: "MII_PR_Mikrobio_Probe", title: "MII VS Mikrobio Probe" }));
+  const { ok, findings } = artifacts(list);
+  assert.equal(ok, false);
+  const [row] = rows(findings, "A1 unique-names");
+  assert.equal(row.status, "fail");
+  assert.match(row.observed, /StructureDefinition\/mii-pr-mikrobio-probe, ValueSet\/mii-vs-mikrobio-probe/);
+  // The Organization example in moduleResources() carries the same name: an
+  // example is no conformance resource, so it never counted.
+  assert.doesNotMatch(row.observed, /Organization/);
+});
+
+test("artifacts: A2 unique-canonicals fails on two resources with one url", () => {
+  const list = moduleResources();
+  const twin = conf("ValueSet", "mii-vs-mikrobio-twin", { name: "MII_VS_Mikrobio_Twin", title: "MII VS Mikrobio Twin" });
+  twin.resource.url = `${MIKROBIO}/ValueSet/mii-vs-mikrobio-keimzahl-loinc`;
+  list.push(twin);
+  const { ok, findings } = artifacts(list);
+  assert.equal(ok, false);
+  assert.equal(status(findings, "A2 unique-canonicals"), "fail");
+  assert.match(rows(findings, "A2 unique-canonicals")[0].observed, /keimzahl-loinc": ValueSet\/mii-vs-mikrobio-keimzahl-loinc, ValueSet\/mii-vs-mikrobio-twin$/);
+});
+
+test("artifacts: A3 version-filled fails on a missing or different version of any conformance type", () => {
+  const list = moduleResources();
+  list.push(conf("NamingSystem", "mii-ns-mikrobio-befund", { name: "MII_NS_Mikrobio_Befund", version: "2026.0.0" }));
+  const noVersion = conf("CodeSystem", "mii-cs-mikrobio-ergebnis", { name: "MII_CS_Mikrobio_Ergebnis" });
+  delete noVersion.resource.version;
+  list.push(noVersion);
+  const { ok, findings } = artifacts(list);
+  assert.equal(ok, false);
+  const observed = rows(findings, "A3 version-filled").map((f) => f.observed);
+  assert.deepEqual(observed.sort(), [
+    'CodeSystem/mii-cs-mikrobio-ergebnis: version missing',
+    'NamingSystem/mii-ns-mikrobio-befund: version "2026.0.0"',
+  ]);
+  // Examples carry no version and are not checked.
+  assert.ok(!observed.some((o) => o.startsWith("Patient/")));
+});
+
+test("artifacts: A4 naming-convention-id checks every id, examples included, against the module slug", () => {
+  const list = moduleResources();
+  list.push(conf("ValueSet", "mii-vs-labor-laborergebnis", { name: "MII_VS_Labor_Laborergebnis", title: "MII VS Labor Laborergebnis" }));
+  list.push({ file: "Specimen-probe-1.json", resource: { resourceType: "Specimen", id: "probe-1" } });
+  list.push({ file: "Observation-mii-xx-mikrobio-1.json", resource: { resourceType: "Observation", id: "mii-xx-mikrobio-1" } });
+  const { ok, findings } = artifacts(list);
+  assert.equal(ok, false);
+  assert.deepEqual(rows(findings, "A4 naming-convention-id").map((f) => f.observed).sort(), [
+    "Observation/mii-xx-mikrobio-1", "Specimen/probe-1", "ValueSet/mii-vs-labor-laborergebnis",
+  ]);
+  assert.match(rows(findings, "A4 naming-convention-id")[0].message, /mii-<prefix>-mikrobio/);
+});
+
+test("artifacts: A5 naming-convention-name checks the MII prefix only, not the module part", () => {
+  const list = moduleResources();
+  // The Molecular Tumor Board names its profiles MII_PR_MTB_DE_…; any module
+  // part after the prefix passes.
+  list.push(conf("StructureDefinition", "mii-pr-mikrobio-other", { name: "MII_PR_MTB_DE_Other", title: "MII PR MTB Other" }));
+  assert.equal(status(artifacts(list).findings, "A5 naming-convention-name"), "pass");
+
+  list.push(conf("StructureDefinition", "mii-pr-mikrobio-bad", { name: "MikrobioBad", title: "MII PR Mikrobio Bad" }));
+  list.push(conf("CodeSystem", "mii-cs-mikrobio-bad", { name: "MII_XX_Mikrobio_Bad", title: "MII CS Mikrobio Bad" }));
+  const { ok, findings } = artifacts(list);
+  assert.equal(ok, false);
+  assert.deepEqual(rows(findings, "A5 naming-convention-name").map((f) => f.observed).sort(), [
+    'CodeSystem/mii-cs-mikrobio-bad: name "MII_XX_Mikrobio_Bad"',
+    'StructureDefinition/mii-pr-mikrobio-bad: name "MikrobioBad"',
+  ]);
+});
+
+test("artifacts: A6 naming-convention-title checks the MII prefix; the ImplementationGuide is left to M4", () => {
+  const list = moduleResources();
+  // moduleResources() has the IG title "MII Implementation Guide Microbiology"
+  // and still passes; a resource without title is not checked either.
+  const untitled = conf("ValueSet", "mii-vs-mikrobio-untitled", { name: "MII_VS_Mikrobio_Untitled" });
+  list.push(untitled);
+  assert.equal(status(artifacts(list).findings, "A6 naming-convention-title"), "pass");
+
+  list.push(conf("ValueSet", "mii-vs-mikrobio-bad", { name: "MII_VS_Mikrobio_Bad", title: "Keimzahl" }));
+  list.push(conf("SearchParameter", "mii-sp-mikrobio-bad", { name: "MII_SP_Mikrobio_Bad", title: "MII_SP Mikrobio Bad" }));
+  const { ok, findings } = artifacts(list);
+  assert.equal(ok, false);
+  assert.deepEqual(rows(findings, "A6 naming-convention-title").map((f) => f.observed).sort(), [
+    'SearchParameter/mii-sp-mikrobio-bad: title "MII_SP Mikrobio Bad"',
+    'ValueSet/mii-vs-mikrobio-bad: title "Keimzahl"',
+  ]);
+});
+
+test("artifacts: A7 naming-convention-url requires the url below the configured canonical", () => {
+  const list = moduleResources();
+  const elsewhere = conf("ValueSet", "mii-vs-mikrobio-elsewhere", { name: "MII_VS_Mikrobio_Elsewhere", title: "MII VS Mikrobio Elsewhere" });
+  elsewhere.resource.url = "https://www.medizininformatik-initiative.de/fhir/core/modul-labor/ValueSet/x";
+  // A canonical that only starts with the same characters is another module.
+  const lookalike = conf("ValueSet", "mii-vs-mikrobio-lookalike", { name: "MII_VS_Mikrobio_Lookalike", title: "MII VS Mikrobio Lookalike" });
+  lookalike.resource.url = `${MIKROBIO}logie/ValueSet/mii-vs-mikrobio-lookalike`;
+  list.push(elsewhere, lookalike);
+  const { ok, findings } = artifacts(list);
+  assert.equal(ok, false);
+  assert.deepEqual(rows(findings, "A7 naming-convention-url").map((f) => f.observed.split(":")[0]).sort(), [
+    "ValueSet/mii-vs-mikrobio-elsewhere", "ValueSet/mii-vs-mikrobio-lookalike",
+  ]);
+
+  // The canonical space comes from sushi-config.yaml; none is hard-coded.
+  const ext = "https://www.medizininformatik-initiative.de/fhir/ext/modul-mtb";
+  const mtb = [{ file: "StructureDefinition-mii-pr-mtb-x.json", resource: {
+    resourceType: "StructureDefinition", id: "mii-pr-mtb-x", name: "MII_PR_MTB_DE_X", title: "MII PR MTB X",
+    version: "2027.0.0", url: `${ext}/StructureDefinition/mii-pr-mtb-x` } }];
+  const r = artifacts(mtb, { sushiConfig: `canonical: ${ext}\nversion: 2027.0.0\n` });
+  assert.equal(r.ok, true, JSON.stringify(r.findings.filter((f) => f.status === "fail")));
+});
+
+test("artifacts: the scaffold starters are left out of the naming rules, not out of A1–A3", () => {
+  const list = moduleResources();
+  list.push(
+    { file: "StructureDefinition-example-patient.json", resource: { resourceType: "StructureDefinition", id: "example-patient",
+      name: "ExamplePatient", title: "Example Patient — template starter", url: "https://example.org/StructureDefinition/example-patient", version: "2027.0.0" } },
+    { file: "Patient-ExamplePatientInstance.json", resource: { resourceType: "Patient", id: "ExamplePatientInstance" } },
+  );
+  const { ok, findings } = artifacts(list);
+  assert.equal(ok, true, JSON.stringify(findings.filter((f) => f.status === "fail")));
+
+  list[list.length - 2].resource.version = "0.0.1";
+  assert.equal(status(artifacts(list).findings, "A3 version-filled"), "fail");
+});
+
+test("artifacts: the template repository — placeholders are parameterized in development, fail a release", () => {
+  // SCAFFOLD is this repository's sushi-config.yaml shape: canonical and
+  // version are still {{…}}, so A3, A4 and A7 cannot be evaluated yet.
+  const dev = artifacts(moduleResources(), { sushiConfig: SCAFFOLD });
+  assert.equal(dev.ok, true, "the template scaffold must stay green");
+  for (const id of ["A3 version-filled", "A4 naming-convention-id", "A7 naming-convention-url"]) {
+    assert.equal(status(dev.findings, id), "parameterized", id);
+  }
+  // The rules that need no module value still run.
+  for (const id of ["A1 unique-names", "A2 unique-canonicals", "A5 naming-convention-name", "A6 naming-convention-title"]) {
+    assert.equal(status(dev.findings, id), "pass", id);
+  }
+  const rel = artifacts(moduleResources(), { sushiConfig: SCAFFOLD, release: true });
+  assert.equal(rel.ok, false);
+  assert.equal(status(rel.findings, "A3 version-filled"), "fail");
+});
+
+test("artifacts: the template's self-check build (substituted values, SUSHI's three files) passes", () => {
+  // What ci_build.yml sees on this repository after
+  // scripts/self-check-substitute.sh and `sushi .`.
+  const canonical = "https://www.medizininformatik-initiative.de/fhir/modul-template";
+  const version = "2027.0.0-draft.1";
+  const resources = [
+    { file: "ImplementationGuide-mii-ig-template.json", resource: { resourceType: "ImplementationGuide", id: "mii-ig-template",
+      name: "MII_IG_Template", title: "MII Implementation Guide Module Template", version,
+      url: `${canonical}/ImplementationGuide/mii-ig-template` } },
+    { file: "StructureDefinition-example-patient.json", resource: { resourceType: "StructureDefinition", id: "example-patient",
+      name: "ExamplePatient", title: "Example Patient — template starter", version,
+      url: `${canonical}/StructureDefinition/example-patient` } },
+    { file: "Patient-ExamplePatientInstance.json", resource: { resourceType: "Patient", id: "ExamplePatientInstance" } },
+  ];
+  const { ok, findings } = artifacts(resources, { sushiConfig: `canonical: ${canonical}\nversion: "${version}"\n` });
+  assert.equal(ok, true, JSON.stringify(findings.filter((f) => f.status === "fail")));
+});
+
+test("artifacts: a missing directory or unreadable JSON fails, a missing sushi-config skips the module rules", () => {
+  const missing = evaluateArtifacts({ sushiConfig: MODULE_SUSHI, resources: null, dir: "fsh-generated/resources" });
+  assert.equal(missing.ok, false);
+  assert.match(rows(missing.findings, "A0 resources")[0].message, /run SUSHI first/);
+
+  const broken = artifacts([...moduleResources(), { file: "ValueSet-x.json", error: "Unexpected token" }]);
+  assert.equal(broken.ok, false);
+  assert.equal(status(broken.findings, "A0 resources"), "fail");
+
+  const noConfig = artifacts(moduleResources(), { sushiConfig: null });
+  assert.equal(noConfig.ok, true);
+  for (const id of ["A3 version-filled", "A4 naming-convention-id", "A7 naming-convention-url"]) {
+    assert.equal(status(noConfig.findings, id), "skip", id);
+  }
+});
+
+test("artifacts: readArtifacts reads resources recursively and leaves out what is no resource", () => {
+  const dir = mkdtempSync(join(tmpdir(), "convention-artifacts-"));
+  try {
+    writeFileSync(join(dir, "ValueSet-a.json"), JSON.stringify({ resourceType: "ValueSet", id: "a" }));
+    writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "x", resourceType: "Ignored" }));
+    writeFileSync(join(dir, "fsh-index.json"), "[]");
+    writeFileSync(join(dir, "menu.xml"), "<ul/>");
+    writeFileSync(join(dir, "notes.json"), JSON.stringify({ some: "data" }));
+    writeFileSync(join(dir, "broken.json"), "{ not json");
+    mkdirSync(join(dir, "sub"));
+    writeFileSync(join(dir, "sub", "CodeSystem-b.json"), JSON.stringify({ resourceType: "CodeSystem", id: "b" }));
+    const read = readArtifacts(dir);
+    assert.deepEqual(read.map((r) => r.file), ["ValueSet-a.json", "broken.json", join("sub", "CodeSystem-b.json")]);
+    assert.ok(read.find((r) => r.file === "broken.json").error);
+    assert.equal(readArtifacts(join(dir, "missing")), null);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("artifacts: the CLI reads --root, defaults to fsh-generated/resources and exits 0 / 1", () => {
+  const root = mkdtempSync(join(tmpdir(), "convention-cli-"));
+  const script = fileURLToPath(new URL("./convention-check.mjs", import.meta.url));
+  const run = (...args) => spawnSync(process.execPath, [script, ...args], { encoding: "utf8", env: { ...process.env, GITHUB_STEP_SUMMARY: "" } });
+  try {
+    writeFileSync(join(root, "sushi-config.yaml"), MODULE_SUSHI);
+    const out = join(root, "fsh-generated", "resources");
+    mkdirSync(out, { recursive: true });
+    for (const r of moduleResources()) writeFileSync(join(out, r.file), JSON.stringify(r.resource));
+
+    const pass = run("--root", root, "--artifacts");
+    assert.equal(pass.status, 0, pass.stdout + pass.stderr);
+    assert.match(pass.stdout, /MII naming rules on the compiled resources/);
+    assert.match(pass.stdout, /\| A7 naming-convention-url \| artifact \| PASS \|/);
+
+    writeFileSync(join(out, "ValueSet-x.json"), JSON.stringify({ resourceType: "ValueSet", id: "x", name: "X", version: "1", url: "https://example.org/x" }));
+    const fail = run("--root", root, "--artifacts", "fsh-generated/resources");
+    assert.equal(fail.status, 1);
+    assert.match(fail.stderr, /::error::A4 naming-convention-id/);
+
+    const none = run("--root", root, "--artifacts", "nowhere");
+    assert.equal(none.status, 1);
+    assert.match(none.stdout, /\| A0 resources \| artifact \| FAIL \| nowhere \|/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });
