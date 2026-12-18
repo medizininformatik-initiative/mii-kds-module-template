@@ -87,6 +87,8 @@ directly; never copy). Consult the matching skill before doing its task by hand.
 
 - `skills/wiki-consistency-check/`: repo ↔ MII meta wiki drift and the module-metadata contract.
 - `skills/docs-steward/`: verifies links, paths and factual claims of this repository's docs.
+- `skills/artifact-texts/`: titles, descriptions, example texts and intro pages of the artifacts
+  (unique, informative, English default with German translation).
 - Measuring (`fhir-ig-analysis`), translating (`fhir-ig-translation`) and migrating
   (`mii-ig-migration`) an IG come from the org catalog https://github.com/forschungsgruppe-digital-health/agent-skills.
   Install at a pinned release with the `/tree/<ref>` form and keep no copies; index, install

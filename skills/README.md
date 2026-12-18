@@ -14,6 +14,7 @@ Skills that belong to the org catalog are not kept as copies here; install them 
 | --- | --- |
 | [`wiki-consistency-check/`](wiki-consistency-check/SKILL.md) | The single convention checker: repo ↔ MII meta wiki drift plus the hard module-metadata contract. Mechanized by [`../scripts/convention-check.mjs`](../scripts/convention-check.mjs). |
 | [`docs-steward/`](docs-steward/SKILL.md) | Checks and repairs this repository's documentation — links, paths and factual claims verified against the repo itself. |
+| [`artifact-texts/`](artifact-texts/SKILL.md) | Writes and reviews artifact titles, descriptions, example texts and intro pages: unique titles, informative descriptions with the related and parent-module artifacts, English default with German translation. |
 
 Edit these here. Report-only by design: they propose, a human decides, and any change lands as a
 pull request targeting `dev`.
