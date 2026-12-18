@@ -503,7 +503,7 @@ jobs:
 
       - name: Convert Validation Report
         if: ${{ always() && hashFiles(format('{0}/validation.json', inputs.working-directory)) != '' }}
-        uses: patrick-werner/validation-outcome-markdown-renderer@09f430c50c24c4d8666158efa4922dd300de6b1b # v1.5.0
+        uses: patrick-werner/validation-outcome-markdown-renderer@f670de29644fe90e664d217af693a6bc18159fb5 # v1.5.1
         with:
           bundle-file: ${{ inputs.working-directory }}/validation.json
           include: ${{ inputs.VALIDATION_REPORT_INCLUDE }}
