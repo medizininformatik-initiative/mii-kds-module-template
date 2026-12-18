@@ -1,0 +1,10 @@
+# Logical Models - MII Implementation Guide Module Template v2027.0.0-draft.1
+
+## Logical Models
+
+### Logical Models
+
+The logical data models of the **Module Template** module describe the domain dataset independently of its concrete FHIR representation.
+
+> [TODO: Add the logical models, or delete this page.]
+
