@@ -65,6 +65,11 @@ Contributions made with an AI coding agent say so; the human stays accountable.
 - **Fixed versions only.** `current`, `latest`, `dev` and `cibuild` are rejected by the convention
   check (M7) and by the publication gate in `.github/workflows/go-publish.yml`. The interim template
   URL in `ig.ini` is the one sanctioned exception.
+- **`ig-publisher.yml` is a thin caller of `ci_build.yml`**, in the template and in every module;
+  never put build steps back into it. In the template the callers call the reusable workflows it
+  hosts by local path (`uses: ./.github/workflows/ci_build.yml`), so a pull request runs its own
+  version; do not pin them there. In a module the first-run bootstrap has pinned them to a template
+  release, and Dependabot raises the pins (ADR 0019 in the template).
 - **`ig-template/` is a machine-synced mirror** (`scripts/sync-ig-template.sh`). Never hand-edit it,
   and never rewrite the `template =` line into a package pin before the package is published. Fix
   the source in `ig-template-mii-kds` and re-sync.

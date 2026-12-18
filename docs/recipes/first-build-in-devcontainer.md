@@ -86,7 +86,8 @@ access (the first build downloads the base image and tools):
    until you do). On a clone of the template repo itself there is nothing to
    replace permanently: substitute throwaway values locally and do not commit
    them — CI does the same for its self-check build
-   (`.github/workflows/ig-publisher.yml`, workspace-only substitution).
+   (`scripts/self-check-substitute.sh`, run by `.github/workflows/ci_build.yml`,
+   workspace-only substitution).
 
    Then run SUSHI to compile the module's FSH sources into FHIR resources:
 

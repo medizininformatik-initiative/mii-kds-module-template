@@ -21,3 +21,4 @@ Why the template and the module pipeline work the way they do. Format and lifecy
 | [0016](0016-three-channels-from-template-to-module.md) | Three channels carry the template to a module | Accepted |
 | [0017](0017-dependency-versions-one-owner-each.md) | Each dependency version has one owner; modules follow their pinned template release | Accepted |
 | [0018](0018-validation-without-simplifier.md) | Validation without Simplifier; CI no longer commits fsh-generated | Accepted |
+| [0019](0019-template-calls-its-reusable-workflows-locally.md) | The template calls its reusable workflows by local path | Accepted |
