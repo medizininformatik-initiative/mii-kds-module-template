@@ -82,6 +82,18 @@ test("without a caller, the local ci_build.yml is used (the template itself)", (
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
+test("a caller by local path reads the local ci_build.yml (the template itself)", () => {
+  const root = repo({
+    "ig-publisher.yml": "jobs:\n  build:\n    uses: ./.github/workflows/ci_build.yml\n    secrets: inherit\n",
+    "ci_build.yml": PINS("3.0.11", "ddd", "3.21.1"),
+  });
+  try {
+    const out = run(root);
+    assert.match(out, /^source=\.github\/workflows\/ci_build\.yml$/m);
+    assert.match(out, /^PUBLISHER_SHA256=ddd$/m);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
 test("a missing pin is an error, never a fallback to latest", () => {
   const root = repo({ "ig-publisher.yml": 'env:\n  PUBLISHER_VERSION: "3.0.11"\n' });
   try {

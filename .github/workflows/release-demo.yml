@@ -36,13 +36,13 @@
 #            variable to 'false' to skip the job (it shows as "skipped", not
 #            failed). Same convention as ENABLE_PREVIEW / ENABLE_RELEASE_PLEASE.
 #
-# Pages two modes (vars.PAGES_ACTIONS_ENABLED): identical to ig-publisher.yml —
+# Pages two modes (vars.PAGES_ACTIONS_ENABLED): identical to ci_build.yml —
 #            unset/not 'true' (default) means "Deploy from a branch → gh-pages"
 #            and this workflow only git-pushes; 'true' additionally uploads the
 #            gh-pages tree as a Pages artifact and runs the deploy job. Set it
 #            only after switching Settings → Pages to "GitHub Actions".
 #
-# Terminology: auto-selected exactly as in ig-publisher.yml — SU-TermServ via a
+# Terminology: auto-selected exactly as in ci_build.yml — SU-TermServ via a
 #            client-certificate nginx proxy when all three SU_TERMSERV_CLIENT_*
 #            secrets are present, otherwise the public HL7 fallback with a
 #            ::notice. The build never hard-fails for lack of the credential.
@@ -80,7 +80,7 @@
 #            docs/workflows.md § FHIR packages from the BfArM ZTS (#55).
 #
 # Fixed versions: the IG Publisher jar (+ SHA-256), SUSHI and Jekyll are pinned
-#            in the env: block below under the SAME names ig-publisher.yml,
+#            in the env: block below under the SAME names ci_build.yml,
 #            go-publish.yml and module-release.yml use;
 #            scripts/toolchain-pins.test.mjs fails the build if the blocks drift
 #            apart. The JDK, Node and Ruby are pinned by the setup-* actions.
@@ -132,7 +132,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # Pinned toolchain — identical to ig-publisher.yml / go-publish.yml /
+  # Pinned toolchain — identical to ci_build.yml / go-publish.yml /
   # module-release.yml. A workflow cannot read another workflow's env:, so the
   # blocks are copies; scripts/toolchain-pins.test.mjs fails the build if they
   # stop agreeing.
@@ -251,11 +251,11 @@ jobs:
           bash ../scripts/self-check-substitute.sh
 
       - name: Disable the version comparison when toggled off
-        # Same treatment as ig-publisher.yml. ENABLE_VERSION_COMPARISON=false is
+        # Same treatment as ci_build.yml. ENABLE_VERSION_COMPARISON=false is
         # documented as switching the FEATURE off in every build workflow — a
         # workflow that publishes must not quietly bypass a documented toggle,
         # so the release demo honours it too. (The demo REPORT that
-        # ig-publisher.yml renders is preview-only and has no counterpart here.)
+        # ci_build.yml renders is preview-only and has no counterpart here.)
         if: ${{ steps.tag.outputs.skip != 'true' && vars.ENABLE_VERSION_COMPARISON == 'false' }}
         shell: bash
         working-directory: release-src
@@ -292,7 +292,7 @@ jobs:
           if [[ -n "${SU_TERMSERV_CLIENT_CERT}" ]] && [[ -n "${SU_TERMSERV_CLIENT_KEY}" ]] && [[ -n "${SU_TERMSERV_CLIENT_PASSWORD}" ]]; then
             nginx_dir="${RUNNER_TEMP}/nginx"
             mkdir -p "${nginx_dir}/certs"
-            # nginx.conf pinned by commit SHA (same ref ig-publisher.yml uses).
+            # nginx.conf pinned by commit SHA (ci_build.yml inlines the config of the same ref).
             curl --fail --location --silent --show-error \
               "https://raw.githubusercontent.com/medizininformatik-initiative/kerndatensatz-meta/1db2e534704d92e5ee0cde663ce3e7ccd8825fa7/.github/workflows/nginx.conf" \
               --output "${nginx_dir}/nginx.conf"
@@ -592,7 +592,7 @@ jobs:
           } >> "${GITHUB_STEP_SUMMARY}"
 
       # ── PAGES_ACTIONS_ENABLED mode only: also publish via the Pages Actions
-      # pipeline (Settings → Pages → GitHub Actions). Mirrors ig-publisher.yml's
+      # pipeline (Settings → Pages → GitHub Actions). Mirrors ci_build.yml's
       # tar + github-pages artifact + deploy-pages pairing (verified pins).
       - name: Package gh-pages tree as a Pages artifact
         if: ${{ steps.tag.outputs.skip != 'true' && vars.PAGES_ACTIONS_ENABLED == 'true' }}

@@ -184,14 +184,14 @@ test("pins the publication toolchain (deviation from basis's runtime resolution)
 
 // The SU-TermServ proxy bring-up is copy-pasted into all three build
 // workflows — a workflow cannot call another workflow's shell step, and
-// go-publish.yml, module-release.yml and ig-publisher.yml source the nginx
-// config three different ways. The property that must hold in every copy is
+// go-publish.yml, module-release.yml and ci_build.yml (the preview build
+// ig-publisher.yml calls) source the nginx config three different ways. The property that must hold in every copy is
 // the same one the ig-template's copy lost: a PARTIAL secret set falls back,
 // it does not hard-fail. Asserting it here makes that drift detectable.
 for (const file of [
   ".github/workflows/go-publish.yml",
   ".github/workflows/module-release.yml",
-  ".github/workflows/ig-publisher.yml",
+  ".github/workflows/ci_build.yml",
 ]) {
   test(`${file} prefers SU-TermServ and falls back to tx.fhir.org with a notice`, () => {
     const workflow = read(file);

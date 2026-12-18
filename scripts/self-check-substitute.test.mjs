@@ -1,6 +1,6 @@
 // Guards scripts/self-check-substitute.sh — the single source of truth for the
 // template repository's self-check placeholder values, shared by
-// ig-publisher.yml (branch previews) and release-demo.yml (the published demo).
+// ci_build.yml (branch previews) and release-demo.yml (the published demo).
 //
 // The property that matters most: in RELEASE mode the demo IG's version is
 // derived from the tag. The published demo used to carry a fixed literal

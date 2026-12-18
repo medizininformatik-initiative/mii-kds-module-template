@@ -24,7 +24,7 @@
 #            pruned tree to the gh-pages branch (served by "Deploy from a branch")
 #            and, when PAGES_ACTIONS_ENABLED='true', additionally re-deploys the
 #            cleaned tree through the Pages Actions pipeline. Mirrors
-#            ig-publisher.yml / go-publish.yml.
+#            ci_build.yml / go-publish.yml.
 #
 # Fixed versions: every Action is pinned to a commit SHA (# vX.Y.Z).
 #

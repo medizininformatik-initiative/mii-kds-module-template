@@ -26,7 +26,8 @@
 #
 # WHERE IT RUNS — modules only (documented choice): a reusable-workflow (`uses:`)
 #            job is the whole job, so a demo-substitution step cannot be injected
-#            before it (unlike ig-publisher.yml's build). On THIS template repo
+#            before it (ci_build.yml runs that substitution itself;
+#            ci_java_validation.yml has no such step). On THIS template repo
 #            sushi-config.yaml still carries {{PLACEHOLDER}} values, so the
 #            reusable workflow's SUSHI compile could not produce clean resources.
 #            The validation jobs are therefore RESTRICTED to created modules
@@ -38,10 +39,13 @@
 #            normally. This workflow PROPAGATES to modules (the first-run
 #            bootstrap keeps it).
 #
-# Fixed versions: the reusable workflow is pinned to a FIXED commit SHA
-#            of mii-kds-module-template (never a branch). This file calls it
-#            by full repository path, not ./.github/workflows/: a created
-#            module does not keep its own copy (first-run-bootstrap removes it).
+# Fixed versions: in a module the reusable workflow is called by full
+#            repository path, pinned to a FIXED commit SHA of a
+#            mii-kds-module-template release (never a branch). The template
+#            repository calls it by local path, the version of the same commit
+#            (the validation jobs skip there, see above); the first-run
+#            bootstrap pins the call in a new module, which does not keep its
+#            own copy (docs/adr/0019 in the template).
 #            SUSHI + Java-validator versions are pinned with a repo-var override.
 #
 # ZTS packages: the Java job passes vars.ZTS_ACCEPTED_DOWNLOAD_CONDITIONS and
@@ -131,7 +135,7 @@ jobs:
     name: HL7 Java validator (SU-TermServ)
     needs: java-validation-guard
     if: ${{ vars.ENABLE_VALIDATION != 'false' && !endsWith(github.repository, '/mii-kds-module-template') && needs.java-validation-guard.outputs.has_cert == 'true' }}
-    uses: medizininformatik-initiative/mii-kds-module-template/.github/workflows/ci_java_validation.yml@0b9d3e449fff140d23f2c1facc2540e799d4f507 # v1.0.0
+    uses: ./.github/workflows/ci_java_validation.yml
     with:
       ref: ${{ github.event.pull_request.head.ref || github.ref }}
       PATH_TO_CONFORMANCE_RESOURCES: fsh-generated/resources

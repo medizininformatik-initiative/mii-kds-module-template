@@ -12,7 +12,7 @@
 // covers the publication scripts only.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -227,3 +227,52 @@ test("the dry run shows the pins and changes nothing", () => {
     rmSync(remote.dir, { recursive: true, force: true });
   }
 });
+
+// The same run against this repository's own workflows: what a module created
+// from it starts with. Skipped where the manifest is gone, i.e. in a module
+// after its bootstrap.
+const MANIFEST = repository + ".release-please-manifest.json";
+test(
+  "a module created from this repository calls the template's workflows pinned and keeps none of them",
+  { skip: !existsSync(MANIFEST) && "no .release-please-manifest.json (a bootstrapped module)" },
+  () => {
+    const version = JSON.parse(readFileSync(MANIFEST, "utf8"))["."];
+    const remote = templateRemote(version);
+    const files = { ".release-please-manifest.json": readFileSync(MANIFEST, "utf8") };
+    const workflows = repository + ".github/workflows/";
+    for (const name of readdirSync(workflows)) {
+      files[`.github/workflows/${name}`] = readFileSync(workflows + name, "utf8");
+    }
+    const root = moduleRepo(files);
+    try {
+      const { status, out } = bootstrap(root, ["--apply"], remote.dir);
+      assert.equal(status, 0, out);
+      const removed = listFromScript("REMOVE");
+      const kept = readdirSync(join(root, ".github/workflows"));
+      for (const name of kept) {
+        assert.ok(!removed.includes(`.github/workflows/${name}`), `${name} was not removed`);
+        const text = read(root, `.github/workflows/${name}`);
+        for (const m of text.matchAll(/^\s*uses:\s*\.\/\.github\/workflows\/(\S+)/gm)) {
+          assert.ok(!removed.includes(`.github/workflows/${m[1]}`), `${name} still calls ${m[1]} by local path`);
+        }
+        for (const m of text.matchAll(/^\s*uses:\s*(medizininformatik-initiative\/mii-kds-module-template\/\.github\/workflows\/\S+)(.*)$/gm)) {
+          assert.match(`${m[1]}${m[2]}`, /@[0-9a-f]{40} # v\d+\.\d+\.\d+$/, `${name}: ${m[1]} is not pinned to a release`);
+        }
+      }
+      // The build caller is the thin one every module has: its only job calls
+      // the pinned ci_build.yml.
+      const caller = read(root, ".github/workflows/ig-publisher.yml");
+      assert.deepEqual(
+        [...caller.matchAll(/^\s*uses:\s*(\S+)/gm)].map((m) => m[1]),
+        [`${TEMPLATE_PATH}/ci_build.yml@${remote.sha}`],
+      );
+      assert.doesNotMatch(caller, /^\s*steps:/m, "ig-publisher.yml carries build steps of its own");
+      for (const name of ["validation.yml", "sync-scripts.yml", "sync-ig-template.yml"]) {
+        assert.match(read(root, `.github/workflows/${name}`), new RegExp(`@${remote.sha} # v${version.replaceAll(".", "\\.")}$`, "m"), name);
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+      rmSync(remote.dir, { recursive: true, force: true });
+    }
+  },
+);
