@@ -153,7 +153,7 @@ covers the *secrets* that enable the gated features.
 
 | Variable | Value | Note |
 | --- | --- | --- |
-| `SUSHI_VERSION` | 3.21.0 → to be raised to 3.21.1 | overrides the template default |
+| `SUSHI_VERSION` | 3.21.1 (since 2026-12-18) | equals the template default; overrides it once the template moves on |
 | `JAVA_VALIDATOR_VERSION` | 6.9.11 → to be set to 6.10.4 | stays on 6.x until the comparison run (January 2027) |
 | `JAVA_VALIDATION_OPTIONS` | MII-wide option set incl. `-forPublication` | read by `validation.yml` |
 | `ZTS_ACCEPTED_DOWNLOAD_CONDITIONS` | `kbv.all.terminology.allergyintolerance,bfarm.terminologien.icdo3` | each entry needs a TF KDS decision (docs/adr/0013, #83) |

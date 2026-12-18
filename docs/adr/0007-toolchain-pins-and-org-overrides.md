@@ -19,7 +19,7 @@ The template pins IG Publisher, SUSHI and the Java validator. Org variables (`SU
 
 - No hidden divergence between what the template says and what runs.
 - Changing an org variable needs the documentation updated in the same step.
-- `SUSHI_VERSION` is still set to 3.21.0 at org level, so the validation compiles with 3.21.0 while preview, release and publication use the pinned 3.21.1.
+- The version variables reach only the validation; preview, release and publication use the pin in the workflow file. Until 2026-12-18 `SUSHI_VERSION` was 3.21.0, so the validation compiled with 3.21.0 and the builds with 3.21.1. It is 3.21.1 now and has to follow each SUSHI bump of the template, or be deleted.
 - A module's copies of `module-release.yml` and `go-publish.yml` carry the `fhir-pkg-tool` pin themselves; a Dependabot update in the module can move it away from the pin of the reusable workflows.
 
 ## Evidence
@@ -32,4 +32,4 @@ After the validator switch: check whether the version variables are still needed
 
 ## Amendments
 
-- 2026-12-18: The pins named in the decision follow the workflow files (IG Publisher 3.0.7 → 3.0.11). `fhir-pkg-tool` is listed as part of the pinned toolchain since every build runs it (#140). The validator variable is recorded with its actual value, 6.9.11, instead of the intended 6.10.4.
+- 2026-12-18: The pins named in the decision follow the workflow files (IG Publisher 3.0.7 → 3.0.11). `fhir-pkg-tool` is listed as part of the pinned toolchain since every build runs it (#140). The validator variable is recorded with its actual value, 6.9.11, instead of the intended 6.10.4. `SUSHI_VERSION` was raised from 3.21.0 to 3.21.1, the template pin.
