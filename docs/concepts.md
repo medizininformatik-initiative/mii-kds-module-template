@@ -71,7 +71,9 @@ The bootstrap **keeps** everything a module needs to live and **removes** only
 the files that maintain *this template repo itself*. The authoritative list is
 the `REMOVE=` line in `scripts/first-run-bootstrap.sh`, which the dry run
 prints; the first-run tooling itself stays, so the recipe a module links to
-still resolves — see [first-run-setup.md](recipes/first-run-setup.md).
+still resolves — see [first-run-setup.md](recipes/first-run-setup.md). Before
+it removes the template's reusable workflows, it pins the module's calls of them
+to the template release the module was created from.
 
 > **Why previews propagate but Release Please does not:** a branch preview is a
 > per-repo development aid every module wants; Release Please is a versioning

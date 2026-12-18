@@ -2,7 +2,8 @@
 
 **Goal.** Turn a fresh copy of this template (made with **"Use this template"**)
 into a working module repository: get the `dev` branch and branch protection in
-place, and remove the template's own release automation, which must not live in a module.
+place, pin the template's reusable workflows to the release you started from,
+and remove the template's own release automation, which must not live in a module.
 
 **Who this is for.** Anyone who just created a new module repo from
 `mii-kds-module-template` and has never done this before. No prior FHIR tooling
@@ -15,6 +16,8 @@ knowledge required.
   [GitHub CLI `gh`](https://cli.github.com/) locally, and `gh auth login` is
   done. `gh` needs **admin** on the new repo to set branch protection (you have
   it if you created the repo).
+- Network access to github.com: `--apply` looks up the commit of the template
+  release your copy came from.
 - The repo's **dev container** ships the *build* toolchain (Node, SUSHI,
   Ruby/Jekyll, Graphviz) but adds no GitHub CLI feature, so `gh` is not
   available there — run this bootstrap on your host, then use the container for
@@ -51,9 +54,9 @@ If you already created the repo **without** ticking it, use Option B.
 
 ### Option B — run the first-run bootstrap
 
-The bootstrap creates `dev` from `main` for you, protects both branches, and
-removes the template's own release automation. Do this once, right after creating the
-repo.
+The bootstrap creates `dev` from `main` for you, protects both branches, pins
+the template's reusable workflows, and removes the template's own release
+automation. Do this once, right after creating the repo.
 
 > **What it does NOT remove:** everything the documentation points at stays —
 > this recipe, the bootstrap script itself, and every helper in `scripts/`. The
@@ -88,7 +91,17 @@ Read the output. It prints, in order:
 
 - **Step 1** — the exact `gh` commands it would run to create `dev` and protect
   both branches.
-- **Step 2** — the list of files it would remove, **each with a one-line
+- **Step 2** — the workflow calls it would pin. In the template,
+  `ig-publisher.yml`, `validation.yml`, `sync-scripts.yml` and
+  `sync-ig-template.yml` call the reusable workflows the template hosts by
+  local path (`uses: ./.github/workflows/ci_build.yml`), so the template tests
+  each pull request with its own version. Your module does not keep those
+  files, so each call becomes the full path pinned to the commit of the
+  template release your copy came from (the version in
+  `.release-please-manifest.json`), for example
+  `uses: medizininformatik-initiative/mii-kds-module-template/.github/workflows/ci_build.yml@<commit-SHA> # v2.0.0`.
+  Dependabot raises these pins with each template release.
+- **Step 3** — the list of files it would remove, **each with a one-line
   "why"**. On a fresh template this is:
   - `.github/workflows/release-please.yml`, `release-please-config.json`,
     `.release-please-manifest.json` — the SemVer release automation for the
@@ -104,8 +117,8 @@ Read the output. It prints, in order:
     workflow this template hosts for every module. Your module's validation
     workflow calls it here by SHA pin, so a local copy would only go stale.
   - `.github/workflows/ci_build.yml` — the reusable IG build and preview this
-    template hosts for every module. Your module's IG build workflow can call
-    it by SHA pin instead of carrying its own copy of the build steps.
+    template hosts for every module. Your module's IG build workflow calls it
+    here by SHA pin (step 2), so a local copy would only go stale.
   - `.github/workflows/ci_sync_scripts.yml`,
     `.github/workflows/ci_sync_ig_template.yml` — the reusable syncs this
     template hosts for every module. Your module's sync workflows call them
@@ -136,13 +149,15 @@ Read the output. It prints, in order:
 scripts/first-run-bootstrap.sh --apply
 ```
 
-This creates `dev`, applies branch protection, and **stages** the file removals
-with `git rm` (nothing is committed yet). Review and commit on a branch:
+This creates `dev`, applies branch protection, and **stages** the pinned
+workflows and the file removals (nothing is committed yet). If it cannot look up
+the release commit, it stops before changing anything. Review and commit on a
+branch:
 
 ```bash
-git status                 # see the staged removals
+git status                 # see the staged pins and removals
 git checkout -b chore/first-run-bootstrap
-git commit -m "chore: first-run bootstrap (remove the template's release automation)"
+git commit -m "chore: first-run bootstrap (pin the template workflows, remove the template's release automation)"
 git push -u origin chore/first-run-bootstrap
 ```
 
@@ -257,6 +272,10 @@ npx skills add forschungsgruppe-digital-health/agent-skills/tree/<release> --ski
   and the template `CHANGELOG.md` are gone; this recipe, `scripts/first-run-bootstrap.sh` and
   the preview, validation, monitoring, convention-check and module-release
   workflows are still there.
+- `ig-publisher.yml`, `validation.yml`, `sync-scripts.yml` and
+  `sync-ig-template.yml` call the template's reusable workflows by full path,
+  pinned to a commit SHA with the release as trailing comment; no workflow
+  calls `./.github/workflows/ci_*.yml`.
 - `node scripts/convention-check.mjs` runs green (placeholders count as
   "parameterized" until you resolve them).
 
@@ -264,7 +283,8 @@ npx skills add forschungsgruppe-digital-health/agent-skills/tree/<release> --ski
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| `ERROR: 'gh' not found` | GitHub CLI not installed | Install [`gh`](https://cli.github.com/) and run `gh auth login` on the machine where you run the bootstrap — the dev container does not provide it. Step 2 (the removals) still runs; only step 1 is skipped. |
+| `ERROR: 'gh' not found` | GitHub CLI not installed | Install [`gh`](https://cli.github.com/) and run `gh auth login` on the machine where you run the bootstrap — the dev container does not provide it. Steps 2 and 3 (pins and removals) still run; only step 1 is skipped. |
+| `ABORT: cannot resolve the commit of template release v…` | No network access to github.com, or the tag is missing | Run the bootstrap where `git ls-remote https://github.com/medizininformatik-initiative/mii-kds-module-template.git` works. Nothing was changed, so you can simply run it again. |
 | `cannot read main; … are you authenticated?` | `gh` not logged in, or run in the wrong repo | `gh auth login`; make sure you are inside the **new module** clone. |
 | Branch protection call fails with 403 | Your account lacks admin on the repo | Ask an owner to grant admin, or apply protection manually in Settings → Branches. |
 | Convention check fails on a `release/**` branch | A `{{PLACEHOLDER}}` is still unresolved | Resolve the reported field; a module must not release with placeholders. |
