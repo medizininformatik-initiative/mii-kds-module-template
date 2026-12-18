@@ -15,7 +15,7 @@ Some dependency packages cannot be used as published, and the fix is someone els
 | Repair | Problem | Mechanism | Remove when |
 |---|---|---|---|
 | ISiK snapshots | differential-only profiles | `fhir-pkg-tool` before SUSHI in every build that runs it: the reusable validation (`SNAPSHOT_DEPENDENCIES`), the preview, the release and the publication (`ENABLE_SNAPSHOT_DEPENDENCIES`, #40) | gematik ships ISiK packages with snapshots |
-| IHE-D duplicates | `de.ihe-d.terminology#3.0.1` with duplicate entries and `.git` | pre-install the cleaned copy from `fhir-package-store`, its `main` at a pinned commit (`FHIR_PACKAGES_PREINSTALL`) | IHE-D 4.0.0 is in a registry, medikation and dokument have switched, **and** an ISiK release no longer depends on 3.0.1 |
+| IHE-D duplicates | `de.ihe-d.terminology#3.0.1` with duplicate entries and `.git` | pre-install the cleaned copy from `fhir-package-store` (`FHIR_PACKAGES_PREINSTALL`) | IHE-D 4.0.0 is in a registry, medikation and dokument have switched, **and** an ISiK release no longer depends on 3.0.1 |
 
 - A new repair is an amendment to this ADR, not a new ADR.
 
