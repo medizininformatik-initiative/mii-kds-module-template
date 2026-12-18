@@ -75,8 +75,8 @@ Everything below **propagates** to a module (the bootstrap keeps it). This is ho
 | `cleanup-gh-pages.yml` | schedule (Sun 00:00 UTC); `workflow_dispatch` (input `dry_run`: list stale previews without deleting) | Prunes previews of deleted branches; keeps root + version paths. Removes nothing while merged branches remain, so turn on "Automatically delete head branches" ([first-run setup](recipes/first-run-setup.md)) | pruned `gh-pages` | `ENABLE_PREVIEW` (ON) | no |
 | `validation.yml` | push to `dev`/`main`; any pull request; `workflow_dispatch` | Runs the **MII reusable validation** workflows | validation report | `ENABLE_VALIDATION` (ON) | no (skips on the template repo itself) |
 | `convention-check.yml` | push/PR to `dev`/`main`/`release/**`; `workflow_dispatch` (input `strict`: force release mode) | The **single** convention checker: metadata-contract patterns (hard on release branches) + the optional-page decision gate (M9, `docs/optional-pages.md`) + the language-model guard (`scripts/language-model-check.sh`) + the offline test suites (`scripts/*.test.mjs`, and on the template repo `scripts/*.template-test.mjs`); the advisory repo ↔ MII-wiki drift review is a manual review, not part of this workflow | check result | `ENABLE_CONVENTION_CHECK` (ON) | no |
-| `module-release.yml` | push of a CalVer tag `vYYYY.n.n`; `release: published` (the announcement); `workflow_dispatch` (dry run) | Builds, creates the GitHub Release, announces to the MII Zulip (topic *Releases*), hands off to `go-publish` | release | `ENABLE_MODULE_RELEASE` (ON) · `ENABLE_ZULIP_ANNOUNCE` (ON) | production publish is gated |
-| `go-publish.yml` | `workflow_dispatch` **only** | Production `-go-publish`; `publish:false` = full dry run by default | published IG | — | **always human-triggered** |
+| `module-release.yml` | push of a CalVer tag `vYYYY.n.n`; `release: published` (the announcement); `workflow_dispatch` (dry run) | Builds, creates the GitHub Release, announces to the MII Zulip (topic *Releases*), hands off to `go-publish` | release | `ENABLE_MODULE_RELEASE` (ON) · `ENABLE_ZULIP_ANNOUNCE` (ON) · `ENABLE_SNAPSHOT_DEPENDENCIES` (ON) | production publish is gated |
+| `go-publish.yml` | `workflow_dispatch` **only** | Production `-go-publish`; `publish:false` = full dry run by default | published IG | `ENABLE_SNAPSHOT_DEPENDENCIES` (ON) | **always human-triggered** |
 | `publish-simplifier.yml` | `workflow_dispatch` **only** | Publishes the `package.tgz` of a formal Pages publication to the Simplifier package registry, unchanged (for modules whose package goes to Simplifier, not through a registry feed) | Simplifier package | `SIMPLIFIER_USERNAME` / `SIMPLIFIER_PASSWORD` | **always human-triggered; registry versions are permanent** |
 | `dependency-check.yml` | schedule (Mon 06:00 UTC); `workflow_dispatch` | Version drift (IG Publisher, SUSHI, Jekyll, both templates, FHIR deps) → one tracking issue | `dependencies` issue | `ENABLE_DEPENDENCY_CHECK` (ON) | proposals only |
 | `security-scan.yml` | schedule (Mon 07:00 UTC); PR to `dev`; `workflow_dispatch` | OSV + Trivy (fs + dev-container image) | SARIF in Security tab | `ENABLE_SECURITY_SCAN` (ON) | no |
@@ -140,6 +140,7 @@ covers the *secrets* that enable the gated features.
 | … `.devcontainer/` in that sync | `ENABLE_DEVCONTAINER_SYNC` | ON |
 | Publisher version comparison | `ENABLE_VERSION_COMPARISON` | ON (no-op while `version-comparison` is commented out) |
 | Module release (CalVer) | `ENABLE_MODULE_RELEASE` | ON |
+| Snapshots for dependencies without them, before SUSHI in `module-release.yml` and `go-publish.yml` | `ENABLE_SNAPSHOT_DEPENDENCIES` | ON |
 | Release Please (template only) | `ENABLE_RELEASE_PLEASE` | ON |
 | Released Pages demo (template only) | `ENABLE_RELEASE_DEMO` | ON |
 | MII Zulip announcement | `ENABLE_ZULIP_ANNOUNCE` | ON |
@@ -202,6 +203,28 @@ Two plain variables (organisation or repository level) control it:
 No secret is involved, so this also works for pull requests from forks. The
 BfArM download conditions do not allow redistributing the package contents:
 **never upload or cache `~/.fhir/packages`** as a workflow artifact.
+
+### Dependencies without snapshots
+
+Some dependency packages ship their StructureDefinitions without a snapshot,
+for example `de.gematik.isik#6.0.0` (none of its 178). SUSHI cannot derive a
+profile from a parent without one and stops with *"… is missing a snapshot.
+Snapshot is required for import."*. Before SUSHI runs, `module-release.yml` and
+`go-publish.yml` therefore call
+[`Gefyra/fhir-pkg-tool`](https://github.com/Gefyra/fhir-pkg-tool): it installs
+the dependencies of `sushi-config.yaml` and writes the missing snapshots into
+the package cache. Packages that already carry snapshots stay unchanged. The
+reusable `ci_java_validation.yml` and `ci_dotnet_validation.yml` run the same
+tool at the same pin (input `SNAPSHOT_DEPENDENCIES`).
+
+The step runs after the ZTS and pre-install steps, so that their packages are
+already in the cache, and with `cache: 'false'`, because that cache holds ZTS
+packages. Setting `ENABLE_SNAPSHOT_DEPENDENCIES` to `false` skips it.
+
+Without the step, a module whose dependencies lack snapshots validates green
+and fails only at the release tag or at publication (#40). `ig-publisher.yml`
+does not run it; there the snapshots come from the package cache in
+`package-cache-repository` (for example the MII `fhir-package-store`).
 
 ---
 
