@@ -68,9 +68,9 @@ for (const key of KEYS) {
   });
 }
 
-// validation.yml carries further SUSHI pins in a different shape: a
-// reusable-workflow input with a repository-variable override, once per job
-// (.NET and Java). parseWorkflowEnvPin would return the literal `${{`, so read
+// validation.yml carries a further SUSHI pin in a different shape: a
+// reusable-workflow input with a repository-variable override (the Java
+// validation job). parseWorkflowEnvPin would return the literal `${{`, so read
 // every fallback literal directly.
 test("validation.yml's SUSHI fallbacks match the build workflows", () => {
   const text = readIfPresent(".github/workflows/validation.yml");

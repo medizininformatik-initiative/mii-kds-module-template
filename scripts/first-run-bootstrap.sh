@@ -52,7 +52,7 @@ why() {
       echo "announces the TEMPLATE repo's SemVer releases; a module announces its own CalVer release via the module release workflow";;
     .github/workflows/release-demo.yml)
       echo "renders the TEMPLATE repo's Pages demo from a SemVer tag; a module has no demo — its Pages surface is the gated formal-publication output";;
-    .github/workflows/ci_dotnet_validation.yml|.github/workflows/ci_java_validation.yml)
+    .github/workflows/ci_java_validation.yml)
       echo "MII reusable validation workflow hosted by the TEMPLATE repo for every module; the module's validation.yml calls it there by SHA pin, so a local copy would only go stale";;
     .github/workflows/ci_sync_scripts.yml|.github/workflows/ci_sync_ig_template.yml)
       echo "reusable sync workflow hosted by the TEMPLATE repo for every module; the module's sync-scripts.yml / sync-ig-template.yml call it there by SHA pin, so a local copy would only go stale";;
@@ -121,7 +121,7 @@ print_checklist() {
                             docs/recipes/switch-template-to-published.md)
      - publication-request.json, .github/workflows/go-publish.yml
        ({{GITHUB_ORG}}, {{REPO_NAME}}, canonical, …)
-     - qc/custom.rules.yaml, tests/, the pages and the FSH sources
+     - tests/, the pages and the FSH sources
    Run `node scripts/convention-check.mjs` — it must be green (parameterized
    fields are OK until you resolve them; a release branch requires them all set).
 
@@ -185,9 +185,9 @@ main() {
   # never fire — and if it somehow did, it would write to the module's gh-pages.
   # Its own `endsWith(github.repository, …)` job guard is the second line of
   # defence; this removal is the first.
-  # ci_dotnet_validation.yml / ci_java_validation.yml are the MII reusable
-  # validation workflows this repository hosts for every module. A module
-  # calls them here by SHA pin; a copy inside the module would only go stale.
+  # ci_java_validation.yml is the MII reusable validation workflow this
+  # repository hosts for every module. A module calls it here by SHA pin; a
+  # copy inside the module would only go stale.
   # ci_sync_scripts.yml / ci_sync_ig_template.yml are the reusable syncs
   # (ADR 0016); the module's sync-scripts.yml / sync-ig-template.yml call them
   # here by SHA pin, for the same reason.
@@ -195,10 +195,10 @@ main() {
   # BfArM ZTS (#55); modules use it here by SHA pin, for the same reason.
   # .github/actions/su-termserv-proxy is the SU-TermServ proxy action (#50);
   # modules use it here by SHA pin as well.
-  local REMOVE=".github/workflows/release-please.yml .github/workflows/notify-zulip.yml .github/workflows/release-demo.yml .github/workflows/ci_dotnet_validation.yml .github/workflows/ci_java_validation.yml .github/workflows/ci_build.yml .github/workflows/ci_sync_scripts.yml .github/workflows/ci_sync_ig_template.yml .github/actions/zts-packages .github/actions/su-termserv-proxy release-please-config.json .release-please-manifest.json CHANGELOG.md docs/adr .github/workflows/pr-title.yml"
+  local REMOVE=".github/workflows/release-please.yml .github/workflows/notify-zulip.yml .github/workflows/release-demo.yml .github/workflows/ci_java_validation.yml .github/workflows/ci_build.yml .github/workflows/ci_sync_scripts.yml .github/workflows/ci_sync_ig_template.yml .github/actions/zts-packages .github/actions/su-termserv-proxy release-please-config.json .release-please-manifest.json CHANGELOG.md docs/adr .github/workflows/pr-title.yml"
   # NEVER: module content, build input, and PROPAGATED tooling that a
   # module keeps. A removal target colliding here is a bug → hard abort.
-  local NEVER="input sushi-config.yaml ig.ini publication-request.json advisor.json qc scripts skills .claude .agents AGENTS.md LICENSE README.md CONTRIBUTING.md docs/recipes/first-run-setup.md .devcontainer .editorconfig .gitignore .github/dependabot.yml .github/CODEOWNERS .github/ISSUE_TEMPLATE .github/workflows/go-publish.yml .github/workflows/convention-check.yml .github/workflows/security-scan.yml .github/workflows/dependency-check.yml .github/workflows/sync-scripts.yml scripts/sync-scripts.sh scripts/convention-check.mjs scripts/convention-check.test.mjs scripts/language-model-check.sh"
+  local NEVER="input sushi-config.yaml ig.ini publication-request.json advisor.json scripts skills .claude .agents AGENTS.md LICENSE README.md CONTRIBUTING.md docs/recipes/first-run-setup.md .devcontainer .editorconfig .gitignore .github/dependabot.yml .github/CODEOWNERS .github/ISSUE_TEMPLATE .github/workflows/go-publish.yml .github/workflows/convention-check.yml .github/workflows/security-scan.yml .github/workflows/dependency-check.yml .github/workflows/sync-scripts.yml scripts/sync-scripts.sh scripts/convention-check.mjs scripts/convention-check.test.mjs scripts/language-model-check.sh"
 
   git rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo "ERROR: not inside a git repository." >&2; return 1; }
 

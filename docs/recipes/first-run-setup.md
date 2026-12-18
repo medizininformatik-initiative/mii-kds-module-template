@@ -100,11 +100,9 @@ Read the output. It prints, in order:
   - `.github/workflows/release-demo.yml` — renders the *template's* Pages demo
     from a SemVer tag. Your module has no such demo: its Pages surface is the
     gated formal-publication output.
-  - `.github/workflows/ci_dotnet_validation.yml`,
-    `.github/workflows/ci_java_validation.yml` — the MII reusable validation
-    workflows this template hosts for every module. Your module's
-    validation workflow calls them here by SHA pin, so a local copy would only go
-    stale.
+  - `.github/workflows/ci_java_validation.yml` — the MII reusable validation
+    workflow this template hosts for every module. Your module's validation
+    workflow calls it here by SHA pin, so a local copy would only go stale.
   - `.github/workflows/ci_build.yml` — the reusable IG build and preview this
     template hosts for every module. Your module's IG build workflow can call
     it by SHA pin instead of carrying its own copy of the build steps.
@@ -254,7 +252,7 @@ npx skills add forschungsgruppe-digital-health/agent-skills/tree/<release> --ski
   rules).
 - The Release Please files (`release-please.yml`, `release-please-config.json`,
   `.release-please-manifest.json`), `notify-zulip.yml`, `release-demo.yml`, `pr-title.yml`, the
-  hosted reusable workflows `ci_build.yml`, `ci_dotnet_validation.yml` and `ci_java_validation.yml`,
+  hosted reusable workflows `ci_build.yml` and `ci_java_validation.yml`,
   the hosted actions `.github/actions/zts-packages` and `.github/actions/su-termserv-proxy`, the architecture decision records `docs/adr/`
   and the template `CHANGELOG.md` are gone; this recipe, `scripts/first-run-bootstrap.sh` and
   the preview, validation, monitoring, convention-check and module-release
