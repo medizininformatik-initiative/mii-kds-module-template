@@ -17,8 +17,10 @@
 #            vars.ENABLE_DEPENDABOT_SYNC / vars.ENABLE_DEVCONTAINER_SYNC = 'false'
 #            leave those files alone. The integration branch is the
 #            target-branch in .github/dependabot.yml (docs/workflows.md).
-# Pin:       a commit SHA of mii-kds-module-template, raised by Dependabot
-#            (group mii-kds-module-template*, ADR 0006).
+# Pin:       in a module, a commit SHA of mii-kds-module-template, raised by
+#            Dependabot (group mii-kds-module-template*, ADR 0006). The template
+#            repository calls the workflow by local path; the first-run
+#            bootstrap pins it in a new module (ADR 0019).
 # Scope:     skipped in the template repository itself (its files ARE the source).
 # Gated:     never auto-merges. Drift always lands as a reviewable PR.
 name: Sync template scripts
@@ -39,4 +41,4 @@ concurrency:
 
 jobs:
   sync:
-    uses: medizininformatik-initiative/mii-kds-module-template/.github/workflows/ci_sync_scripts.yml@0b9d3e449fff140d23f2c1facc2540e799d4f507 # v1.0.0
+    uses: ./.github/workflows/ci_sync_scripts.yml

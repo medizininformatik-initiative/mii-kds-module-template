@@ -7,26 +7,49 @@
 # What it does:
 #   (a) creates the `dev` integration branch from `main` and applies branch
 #       protection to both (needs `gh` authenticated with admin on the repo);
-#   (b) removes the template's own release automation, which must NOT live in a module
+#   (b) pins the calls of the reusable workflows this template hosts. In the
+#       template, ig-publisher.yml, validation.yml, sync-scripts.yml and
+#       sync-ig-template.yml call them by local path (`uses:
+#       ./.github/workflows/ci_build.yml`), so a template pull request runs
+#       its own version (docs/adr/0019). A module does not keep those
+#       workflows, so each such call becomes the full path pinned to the
+#       template release the module was created from:
+#         uses: medizininformatik-initiative/mii-kds-module-template/.github/workflows/ci_build.yml@<commit-SHA> # vX.Y.Z
+#       The version comes from .release-please-manifest.json, the commit of
+#       its tag from the template repository (`git ls-remote`, network);
+#   (c) removes the template's own release automation, which must NOT live in a module
 #       (the Release Please automation + the template's SemVer release
 #       announcement + the template CHANGELOG), using a deterministic,
 #       reversible `git rm` with a NEVER-protect list. This script and
 #       docs/recipes/first-run-setup.md are NOT removed — they are on the NEVER
 #       list, because a created module's docs link to both;
-#   (c) prints a post-bootstrap checklist (placeholders, Pages, secrets).
+#   (d) prints a post-bootstrap checklist (placeholders, Pages, secrets).
 #
 # Safety model:
-#   - DRY-RUN by default: shows the branch commands and the exact removal list,
-#     changes nothing. Pass --apply to perform the changes.
+#   - DRY-RUN by default: shows the branch commands, the pins and the exact
+#     removal list, changes nothing. Pass --apply to perform the changes.
+#   - --apply resolves the pin first and stops before changing anything when it
+#     cannot (no release in the manifest, tag not reachable).
 #   - Removals go through `git rm` (staged, reversible with `git restore`),
-#     never a bare delete of tracked files.
+#     never a bare delete of tracked files. The pinned callers are staged too.
 #   - A NEVER-protect list hard-aborts if any removal target ever collides with
 #     module content, build input, or PROPAGATED tooling — a safety net
-#     against an edited list.
+#     against an edited list. Nothing is removed while a kept workflow still
+#     calls a removal target by local path.
 #   - The whole body is wrapped in main() so the `local` declarations below are
 #     scoped, and so bash has parsed the entire script before any removal runs.
 # Bash 3.2 compatible (no mapfile/associative arrays).
 set -u
+
+# The template repository: the full path a pinned call names, and the clone URL
+# the release tag is resolved in (SRC_REPO overrides it, as in
+# scripts/sync-scripts.sh).
+TEMPLATE_REPO="medizininformatik-initiative/mii-kds-module-template"
+SRC_REPO="${SRC_REPO:-https://github.com/${TEMPLATE_REPO}.git}"
+
+# A call of a reusable workflow by local path, alone on its line or followed by
+# a comment: \1 is the indentation and `uses: `, \2 the workflow file.
+LOCAL_CALL='^([[:space:]]*uses:[[:space:]]*)\./\.github/workflows/([A-Za-z0-9._-]+\.ya?ml)[[:space:]]*(#.*)?$'
 
 usage() {
   cat <<'EOF'
@@ -52,6 +75,8 @@ why() {
       echo "announces the TEMPLATE repo's SemVer releases; a module announces its own CalVer release via the module release workflow";;
     .github/workflows/release-demo.yml)
       echo "renders the TEMPLATE repo's Pages demo from a SemVer tag; a module has no demo — its Pages surface is the gated formal-publication output";;
+    .github/workflows/ci_build.yml)
+      echo "reusable IG build and preview hosted by the TEMPLATE repo for every module; the module's ig-publisher.yml calls it there by SHA pin, so a local copy would only go stale";;
     .github/workflows/ci_java_validation.yml)
       echo "MII reusable validation workflow hosted by the TEMPLATE repo for every module; the module's validation.yml calls it there by SHA pin, so a local copy would only go stale";;
     .github/workflows/ci_sync_scripts.yml|.github/workflows/ci_sync_ig_template.yml)
@@ -104,6 +129,59 @@ run_branch_setup() {
     && echo "   default branch = main"
 }
 
+# Is $1 one of the paths in the list $2, or below one of them?
+in_list() {
+  local item="$1" entry
+  for entry in $2; do
+    case "$item" in "$entry"|"$entry"/*) return 0;; esac
+  done
+  return 1
+}
+
+# Every call by local path, in a workflow the module keeps, of a workflow in the
+# removal list $1: one "<calling workflow> <called file>" line each.
+local_calls() {
+  local remove="$1" wf target
+  for wf in .github/workflows/*.yml .github/workflows/*.yaml; do
+    [ -f "$wf" ] || continue
+    in_list "$wf" "$remove" && continue
+    sed -n -E "s|${LOCAL_CALL}|\\2|p" "$wf" | while read -r target; do
+      if in_list ".github/workflows/$target" "$remove"; then echo "$wf $target"; fi
+    done
+  done
+  return 0
+}
+
+# The template release this copy came from: the version in
+# .release-please-manifest.json (Release Please writes it with each release).
+manifest_version() {
+  [ -f .release-please-manifest.json ] || return 0
+  sed -n -E 's/^[[:space:]]*"\."[[:space:]]*:[[:space:]]*"([0-9]+\.[0-9]+\.[0-9]+)".*$/\1/p' .release-please-manifest.json | head -1
+}
+
+# The commit the tag v$1 names in the template repository (the peeled commit of
+# an annotated tag); empty when the tag cannot be resolved.
+tag_commit() {
+  local tag="refs/tags/v$1" sha
+  sha="$(GIT_TERMINAL_PROMPT=0 git ls-remote "$SRC_REPO" "$tag" "$tag^{}" 2>/dev/null \
+    | awk -v t="$tag" '$2 == t "^{}" { peeled = $1 } $2 == t { plain = $1 } END { print (peeled != "" ? peeled : plain) }')"
+  case "$sha" in
+    *[!0-9a-f]*|"") return 0;;
+  esac
+  [ "${#sha}" -eq 40 ] && echo "$sha"
+  return 0
+}
+
+# Rewrite the local call of $2 in workflow $1 to the full path pinned to
+# commit $3, release $4.
+pin_call() {
+  local wf="$1" target="$2" sha="$3" version="$4" pattern tmp
+  pattern="$(printf '%s' "$target" | sed 's/\./\\./g')"
+  tmp="$wf.bootstrap-tmp"
+  sed -E "s|^([[:space:]]*uses:[[:space:]]*)\./\.github/workflows/${pattern}[[:space:]]*(#.*)?\$|\\1${TEMPLATE_REPO}/.github/workflows/${target}@${sha} # v${version}|" "$wf" > "$tmp" \
+    && mv "$tmp" "$wf"
+}
+
 print_checklist() {
   local applied="$1"
   cat <<'EOF'
@@ -152,10 +230,10 @@ print_checklist() {
 EOF
   if [ "$applied" = 1 ]; then
     echo
-    echo "The file removals are STAGED (git rm). Review with 'git status' and"
-    echo "'git diff --cached', then commit them on a branch, e.g.:"
+    echo "The pinned workflows and the file removals are STAGED. Review with"
+    echo "'git status' and 'git diff --cached', then commit them on a branch, e.g.:"
     echo "   git checkout -b chore/first-run-bootstrap"
-    echo "   git commit -m 'chore: first-run bootstrap (remove the template's release automation)'"
+    echo "   git commit -m 'chore: first-run bootstrap (pin the template workflows, remove the template's release automation)'"
     echo "To undo a removal before committing: git restore --staged --worktree <path>"
   fi
 }
@@ -188,6 +266,9 @@ main() {
   # ci_java_validation.yml is the MII reusable validation workflow this
   # repository hosts for every module. A module calls it here by SHA pin; a
   # copy inside the module would only go stale.
+  # ci_build.yml is the reusable IG build and preview; the module's
+  # ig-publisher.yml calls it here by SHA pin, for the same reason. Step 2
+  # writes these pins before step 3 removes the files.
   # ci_sync_scripts.yml / ci_sync_ig_template.yml are the reusable syncs
   # (ADR 0016); the module's sync-scripts.yml / sync-ig-template.yml call them
   # here by SHA pin, for the same reason.
@@ -210,6 +291,23 @@ main() {
     done
   done
 
+  # The pin for the calls by local path, resolved before anything changes: an
+  # --apply that cannot pin them stops here, with the repository untouched.
+  local calls pin_version="" pin_sha=""
+  calls="$(local_calls "$REMOVE")"
+  if [ -n "$calls" ]; then
+    pin_version="$(manifest_version)"
+    [ -n "$pin_version" ] && pin_sha="$(tag_commit "$pin_version")"
+    if [ "$APPLY" = 1 ] && [ -z "$pin_version" ]; then
+      echo "ABORT: workflows call template workflows by local path, and .release-please-manifest.json names no template release to pin them to. Nothing was changed." >&2
+      return 4
+    fi
+    if [ "$APPLY" = 1 ] && [ -z "$pin_sha" ]; then
+      echo "ABORT: cannot resolve the commit of template release v$pin_version in $SRC_REPO (needs network access to github.com). Nothing was changed." >&2
+      return 4
+    fi
+  fi
+
   echo "== first-run-bootstrap (mode: $([ "$APPLY" = 1 ] && echo APPLY || echo DRY-RUN)) =="
   echo
 
@@ -222,7 +320,33 @@ main() {
   fi
   echo
 
-  echo "-- Step 2: remove the template's release automation (reversible git rm) --"
+  echo "-- Step 2: pin the calls of the template's reusable workflows to its release --"
+  local caller target
+  if [ -z "$calls" ]; then
+    echo "   (no call by local path — already pinned)"
+  else
+    while read -r caller target; do
+      if [ -n "$pin_sha" ]; then
+        echo "   pin: $caller → ${TEMPLATE_REPO}/.github/workflows/${target}@${pin_sha} # v${pin_version}"
+      else
+        echo "   pin: $caller → ${TEMPLATE_REPO}/.github/workflows/${target}@<commit of v${pin_version:-?}>"
+      fi
+      if [ "$APPLY" = 1 ]; then
+        pin_call "$caller" "$target" "$pin_sha" "$pin_version" || { echo "ABORT: could not rewrite $caller." >&2; return 5; }
+        git add -- "$caller"
+      fi
+    done <<EOF
+$calls
+EOF
+    if [ "$APPLY" = 0 ] && [ -z "$pin_sha" ]; then
+      echo "   (dry-run: cannot resolve the commit of v${pin_version:-?} in $SRC_REPO now; --apply needs network access and stops if it still cannot)"
+    elif [ "$APPLY" = 0 ]; then
+      echo "   (dry-run: nothing rewritten)"
+    fi
+  fi
+  echo
+
+  echo "-- Step 3: remove the template's release automation (reversible git rm) --"
   local present="" tgt
   for tgt in $REMOVE; do
     if [ -e "$tgt" ] || git ls-files --error-unmatch "$tgt" >/dev/null 2>&1; then
@@ -233,6 +357,13 @@ main() {
     echo "   (none present — already bootstrapped?)"
   else
     for tgt in $present; do echo "   remove: $tgt"; echo "           why: $(why "$tgt")"; done
+  fi
+  # A kept workflow that still calls a removal target by local path would fail
+  # to start in the module. Step 2 pinned every such call; check it did.
+  if [ "$APPLY" = 1 ] && [ -n "$(local_calls "$REMOVE")" ]; then
+    echo "ABORT: a kept workflow still calls a removal target by local path; nothing removed:" >&2
+    local_calls "$REMOVE" | sed 's/^/   /' >&2
+    return 5
   fi
   if [ "$APPLY" = 1 ] && [ -n "$present" ]; then
     for tgt in $present; do

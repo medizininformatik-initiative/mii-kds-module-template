@@ -16,7 +16,8 @@
 #      (`uses: <owner>/<repo>/.github/workflows/ci_build.yml@<ref>`): the pins
 #      are read from ci_build.yml at exactly that ref (fetched from
 #      raw.githubusercontent.com; BUILD_LOCAL_RAW_BASE overrides the base URL).
-#   3. .github/workflows/ci_build.yml in this checkout (the template itself).
+#   3. .github/workflows/ci_build.yml in this checkout (the template itself,
+#      whose ig-publisher.yml calls it by local path).
 #   An unreadable pin is an error, never a silent fallback to "latest".
 #
 # USAGE

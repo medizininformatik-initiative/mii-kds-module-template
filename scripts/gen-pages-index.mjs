@@ -22,10 +22,11 @@
 //   en/, qa.html) are listed as sub-links instead.
 //
 // WHO RUNS IT
-//   release-demo.yml after placing demo/<tag>/, and ig-publisher.yml after
-//   placing a branch preview (template repository only — a created module's
-//   site root stays reserved for the gated -go-publish output), so the index
-//   heals on every deploy. Runnable by hand against any gh-pages checkout.
+//   release-demo.yml after placing demo/<tag>/, and ci_build.yml (the build
+//   ig-publisher.yml calls) after placing a branch preview (template
+//   repository only — a created module's site root stays reserved for the
+//   gated -go-publish output), so the index heals on every deploy. Runnable by
+//   hand against any gh-pages checkout.
 //
 // USAGE
 //   node scripts/gen-pages-index.mjs <gh-pages-checkout> [owner/repo]

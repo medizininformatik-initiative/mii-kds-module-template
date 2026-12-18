@@ -95,7 +95,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # Pinned toolchain — identical to go-publish.yml and ig-publisher.yml; a
+  # Pinned toolchain — identical to go-publish.yml and ci_build.yml; a
   # workflow cannot read another workflow's env:, so these are copies and
   # scripts/toolchain-pins.test.mjs fails the build if they drift apart.
   PUBLISHER_VERSION: "3.0.11"
@@ -180,7 +180,7 @@ jobs:
 
       # The IG Publisher shells out to `jekyll` to render the HTML pages, and it
       # is NOT pre-installed on the runner — without it the build dies with
-      # `Cannot run program "jekyll"`. Mirrors ig-publisher.yml; this also makes
+      # `Cannot run program "jekyll"`. Mirrors ci_build.yml; this also makes
       # the JEKYLL_VERSION pin above real (it was previously declared but never
       # installed in this workflow).
       - name: Set up Ruby (for Jekyll)

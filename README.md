@@ -25,8 +25,9 @@ this template.
 
 1. **Create your repo** — *Use this template*, tick *Include all branches*.
 2. **Run the first-run bootstrap** — `bash scripts/first-run-bootstrap.sh` (dry
-   run), then `--apply`. It protects both branches and removes the template's
-   own SemVer release automation, which a CalVer module must not carry. Run it
+   run), then `--apply`. It protects both branches, pins the template's reusable
+   workflows to the release you started from, and removes the template's own
+   SemVer release automation, which a CalVer module must not carry. Run it
    even if you ticked *Include all branches*.
 3. **Open it in the dev container** (VS Code → *Reopen in Container*). It brings
    Java, Node, SUSHI, Jekyll and Graphviz.

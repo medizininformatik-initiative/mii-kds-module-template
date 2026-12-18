@@ -27,10 +27,13 @@
    bash scripts/first-run-bootstrap.sh --apply
    ```
 
-   It creates `dev`, applies branch protection, and **stages** the removal of the
-   template's own release automation (the Release Please config and workflow, the
-   release announcement, and the template `CHANGELOG`) with `git rm` — nothing is
-   committed for you. The bootstrap and this recipe stay. If you ticked "Include
+   It creates `dev`, applies branch protection, and **stages** two changes —
+   nothing is committed for you: the workflows that call the template's reusable
+   workflows (`ig-publisher.yml`, `validation.yml`, `sync-scripts.yml`,
+   `sync-ig-template.yml`) are pinned to the template release you started from,
+   and the template's own release automation (the Release Please config and
+   workflow, the release announcement, and the template `CHANGELOG`) is removed
+   with `git rm`. The bootstrap and this recipe stay. If you ticked "Include
    all branches" it skips creating `dev`; the removals and the branch protection
    still have to happen. See [first-run-setup.md](first-run-setup.md).
 

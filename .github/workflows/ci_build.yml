@@ -2,10 +2,12 @@
 #
 # Purpose:   The build that ig-publisher.yml runs, offered as a reusable workflow
 #            so a module keeps only a short caller pinned to a commit SHA of
-#            this repository instead of a copy that drifts. Same steps, same
-#            toolchain pins, same preview layout (gh-pages/branches/<branch>/).
+#            this repository instead of a copy that drifts. It holds the
+#            preview build's steps, toolchain pins and preview layout
+#            (gh-pages/branches/<branch>/).
 #
-# Callers:   a module's .github/workflows/ig-publisher.yml:
+# Callers:   .github/workflows/ig-publisher.yml, in every module and in this
+#            repository:
 #              on: push (all branches except gh-pages / fsh-generated) + workflow_dispatch
 #              permissions: contents/pages/id-token/pull-requests/issues: write
 #              concurrency: { group: gh-pages-writes, cancel-in-progress: false }
@@ -16,6 +18,12 @@
 #                  secrets: inherit
 #            The concurrency group stays in the caller: it serializes every
 #            writer of gh-pages (previews, cleanup, go-publish) in the module.
+#            This repository calls it by local path (`uses:
+#            ./.github/workflows/ci_build.yml`), so a pull request builds and
+#            previews with its own version; the first-run bootstrap writes the
+#            pinned path into a new module (docs/adr/0019). The steps that only
+#            the template runs (self-check substitution, comparison demo, root
+#            index of gh-pages) check the repository name.
 #
 # Module hooks (inputs, all optional; each runs in bash in the module checkout):
 #   pre-sushi-command       before SUSHI, e.g. strip draft profiles
@@ -29,7 +37,8 @@
 #
 # Everything else (toggles, secrets, variables) is read from the CALLER's repository:
 # vars.ENABLE_PREVIEW, ENABLE_QA_SUMMARY, ENABLE_VERSION_COMPARISON,
-# PAGES_ACTIONS_ENABLED, QA_SUMMARY_*, ZTS_*; secrets.SU_TERMSERV_CLIENT_* (pass
+# PAGES_ACTIONS_ENABLED, QA_SUMMARY_*, ZTS_*, SU_TERMSERV_HOST,
+# FHIR_PACKAGES_PREINSTALL; secrets.SU_TERMSERV_CLIENT_* (pass
 # `secrets: inherit`).
 #
 # Robust against older modules: a missing scripts/seed-comparison-cache.sh skips

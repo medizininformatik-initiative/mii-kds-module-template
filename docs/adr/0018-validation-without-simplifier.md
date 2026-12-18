@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-18
+- Last amended: 2026-12-18
 - Supersedes: [0012](0012-fsh-generated-by-publication-path.md)
 
 ## Context
@@ -39,3 +40,7 @@ What it added beyond the IG Publisher and the Java validator were the MII naming
 ## Revisit when
 
 [#126](https://github.com/medizininformatik-initiative/mii-kds-module-template/issues/126) decides the future of the Java validation, the wiki changes the MII prefix list, or the modules have left Simplifier (then `publish-simplifier.yml` goes too).
+
+## Amendments
+
+- 2026-12-18: The template's `ig-publisher.yml` calls `ci_build.yml` by local path ([0019](0019-template-calls-its-reusable-workflows-locally.md)), so the template's CI runs the naming rules, not only their unit tests.

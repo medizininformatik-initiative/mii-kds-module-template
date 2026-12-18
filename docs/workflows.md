@@ -10,10 +10,20 @@ This repo has **two lives**, and keeping them apart is essential:
 Read both. A reader must never confuse "how this template repo releases itself" with
 "how a module I create releases itself." Details live in the linked docs.
 
-The two tables below cover **every** file in `.github/workflows/` — 12 workflows:
-three that belong to the template repository only (Layer 1) and nine that a created
-module inherits (Layer 2). If you add a workflow, add a row; a workflow that is
-not in one of these tables is undocumented, and that is a defect.
+The two tables below cover **every** file in `.github/workflows/` — 19 workflows:
+eight that belong to the template repository only (Layer 1) and eleven that a
+created module inherits (Layer 2), plus the two actions the template hosts. If
+you add a workflow, add a row; a workflow that is not in one of these tables is
+undocumented, and that is a defect.
+
+> **Callers call by local path in the template, pinned in a module.** In the
+> template repository `ig-publisher.yml`, `validation.yml`, `sync-scripts.yml`
+> and `sync-ig-template.yml` call the reusable workflows it hosts by local path
+> (`uses: ./.github/workflows/ci_build.yml`), so a pull request runs its own
+> version of them. The first-run bootstrap rewrites each call in a new module to
+> the full path pinned to the template release the module was created from
+> (`…/ci_build.yml@<commit-SHA> # vX.Y.Z`) and then removes the reusable
+> workflows ([ADR 0019](adr/0019-template-calls-its-reusable-workflows-locally.md)).
 
 ## Branching (both layers)
 
@@ -40,6 +50,7 @@ Please, previews its own demo build, and monitors its own dependencies.
 | `release-please.yml` | push to `main` | Opens the SemVer release PR (tag + changelog) | `ENABLE_RELEASE_PLEASE` (ON) | **REMOVED by bootstrap** |
 | `notify-zulip.yml` | called by `release-please.yml` when it cuts a release; `release: published` for a hand-made release | Announces the template release to the MII Zulip (topic *Template Releases*) | `ENABLE_ZULIP_ANNOUNCE` (ON) · `ANNOUNCE_PUBLIC_ZULIP` (OFF) | **REMOVED by bootstrap** |
 | `pr-title.yml` | pull request | Checks the PR title for Conventional Commits (it becomes the squash commit Release Please reads) | — | **REMOVED by bootstrap** |
+| `ci_build.yml` | `workflow_call` only (reusable) | The IG build and branch preview (SUSHI + IG Publisher, Pages deploy in both modes, preview-URL comment, QA summary, MII naming rules), hosted here for every module ([ADR 0006](adr/0006-thin-callers-and-updates.md)). `ig-publisher.yml` calls it: by local path in the template repository, pinned `uses: medizininformatik-initiative/mii-kds-module-template/.github/workflows/ci_build.yml@<commit-SHA> # vX.Y.Z` in a module. Optional inputs for module hooks and a FHIR package cache | — (the caller's `ENABLE_PREVIEW`) | **REMOVED by bootstrap** |
 | `ci_java_validation.yml` | `workflow_call` only (reusable) | The MII reusable validation workflow (SUSHI + HL7 Java validator against SU-TermServ), hosted here for every KDS module since kerndatensatz-meta#251. Callers pin `uses: medizininformatik-initiative/mii-kds-module-template/.github/workflows/ci_java_validation.yml@<commit-SHA> # vX.Y.Z`. Its .NET counterpart `ci_dotnet_validation.yml` (Firely Terminal + Simplifier quality control) was removed in 2.0.0 ([ADR 0018](adr/0018-validation-without-simplifier.md)) | — (the caller's `ENABLE_VALIDATION`) | **REMOVED by bootstrap** |
 | `ci_sync_scripts.yml`, `ci_sync_ig_template.yml` | `workflow_call` only (reusable) | The syncs of the synced files and of the vendored IG template ([ADR 0016](adr/0016-three-channels-from-template-to-module.md)), hosted here because a workflow cannot be synced into a module. Callers pin `uses: medizininformatik-initiative/mii-kds-module-template/.github/workflows/ci_sync_*.yml@<commit-SHA> # vX.Y.Z`; `ci_sync_ig_template.yml` takes the optional input `ig-template-ref` | — (the caller's `ENABLE_SCRIPT_SYNC` / `ENABLE_TEMPLATE_SYNC`) | **REMOVED by bootstrap** |
 | `.github/actions/zts-packages/` | composite action (`uses:`) | Installs FHIR packages that exist only on the BfArM ZTS into the package cache, before SUSHI, the IG Publisher or the validator need them. Callers pin `uses: medizininformatik-initiative/mii-kds-module-template/.github/actions/zts-packages@<commit-SHA>`. See [§ FHIR packages from the BfArM ZTS](#fhir-packages-from-the-bfarm-zts) | — | **REMOVED by bootstrap** |
@@ -71,7 +82,7 @@ Everything below **propagates** to a module (the bootstrap keeps it). This is ho
 
 | Workflow | Trigger | What it does | Output | Toggle (default) | Human-gated? |
 | --- | --- | --- | --- | --- | --- |
-| `ig-publisher.yml` | push to any branch except `gh-pages`/`fsh-generated`; `workflow_dispatch` | Builds the IG (SUSHI + IG Publisher) and deploys a preview. **On this template repo only**, the self-check build also demonstrates a version comparison at `comparison-demo/` in the preview, rendered with the FHIR validator's `-compare` (the publisher's own `version-comparison` needs a formal publication history at the canonical, which the scaffold never has): the last dev preview's package is relabelled `2027.0.0-draft.0` and compared to the build — on `dev` a self-comparison (what a no-changes report looks like), on a feature branch the real delta against `dev`. A created module enables `version-comparison` from its second formal publication. **On this template repo only**, every preview deploy also regenerates the `gh-pages` root index (`scripts/gen-pages-index.mjs`) | `gh-pages/branches/<branch>/` + PR comment + `qa.xml` job summary | `ENABLE_PREVIEW` (ON) · `ENABLE_QA_SUMMARY` (ON) · `ENABLE_VERSION_COMPARISON` (ON; `false` disables the whole feature — the publisher's `version-comparison` in every build workflow, including `release-demo.yml`, *and* the template repo's demo report) | no |
+| `ig-publisher.yml` | push to any branch except `gh-pages`/`fsh-generated`; `workflow_dispatch` | Thin caller of `ci_build.yml`, the same in this repository and in every module: builds the IG (SUSHI + IG Publisher) and deploys a preview. **On this template repo only**, the self-check build also demonstrates a version comparison at `comparison-demo/` in the preview, rendered with the FHIR validator's `-compare` (the publisher's own `version-comparison` needs a formal publication history at the canonical, which the scaffold never has): the last dev preview's package is relabelled `2027.0.0-draft.0` and compared to the build — on `dev` a self-comparison (what a no-changes report looks like), on a feature branch the real delta against `dev`. A created module enables `version-comparison` from its second formal publication. **On this template repo only**, every preview deploy also regenerates the `gh-pages` root index (`scripts/gen-pages-index.mjs`) | `gh-pages/branches/<branch>/` + PR comment + `qa.xml` job summary | `ENABLE_PREVIEW` (ON) · `ENABLE_QA_SUMMARY` (ON) · `ENABLE_VERSION_COMPARISON` (ON; `false` disables the whole feature — the publisher's `version-comparison` in every build workflow, including `release-demo.yml`, *and* the template repo's demo report) | no |
 | `cleanup-gh-pages.yml` | schedule (Sun 00:00 UTC); `workflow_dispatch` (input `dry_run`: list stale previews without deleting) | Prunes previews of deleted branches; keeps root + version paths. Removes nothing while merged branches remain, so turn on "Automatically delete head branches" ([first-run setup](recipes/first-run-setup.md)) | pruned `gh-pages` | `ENABLE_PREVIEW` (ON) | no |
 | `validation.yml` | push to `dev`/`main`; any pull request; `workflow_dispatch` | Runs the **MII reusable validation** workflow (HL7 Java validator against SU-TermServ; skips without the certificate) | validation report | `ENABLE_VALIDATION` (ON) | no (skips on the template repo itself) |
 | `convention-check.yml` | push/PR to `dev`/`main`/`release/**`; `workflow_dispatch` (input `strict`: force release mode) | The **single** convention checker: metadata-contract patterns (hard on release branches) + the optional-page decision gate (M9, `docs/optional-pages.md`) + the language-model guard (`scripts/language-model-check.sh`) + the offline test suites (`scripts/*.test.mjs`, and on the template repo `scripts/*.template-test.mjs`); the advisory repo ↔ MII-wiki drift review is a manual review, not part of this workflow | check result | `ENABLE_CONVENTION_CHECK` (ON) | no |
@@ -112,9 +123,8 @@ Notes:
   its rules are not ported because the IG Publisher and the validator report
   them: `valid-ids`, `valid-names` and `no-snapshot`. A module
   whose synced `scripts/convention-check.mjs` predates the artifact pass skips
-  the check with a notice. The check runs where `ig-publisher.yml` calls
-  `ci_build.yml`; the template's own `ig-publisher.yml`, which a new module
-  starts with, is a full copy of the build without it.
+  the check with a notice. It runs wherever `ig-publisher.yml` calls
+  `ci_build.yml` from 2.0.0 on, in the template repository as in a module.
 - **Terminology** is auto-selected, not a toggle: builds use **SU-TermServ** when the
   client-cert secrets are present, else fall back to HL7 `tx.fhir.org` with a notice.
 - **Pages mode** (`vars.PAGES_ACTIONS_ENABLED`) chooses the gh-pages push vs the
@@ -183,7 +193,7 @@ passes to the MII reusable workflow, and unset means the pinned defaults there
 `QA_SUMMARY_INCLUDE` (`errors` | `warnings` | `all`; default `errors`) and
 `QA_SUMMARY_FILTERS` (line-separated `filename|messageId|detailsWildcard|location`
 rules for known issues) are plain variables too; they tune the `qa.xml` summary
-in `ig-publisher.yml`.
+in `ci_build.yml`, the build `ig-publisher.yml` calls.
 
 ### FHIR packages from the BfArM ZTS
 
@@ -192,9 +202,9 @@ Terminologieserver (ZTS, <https://terminologien.bfarm.de>), not on
 packages.fhir.org, for example `kbv.all.terminology.allergyintolerance`.
 SUSHI, the IG Publisher and the validator cannot download those from the
 registry. The action `.github/actions/zts-packages` installs them into the FHIR
-package cache first. `ig-publisher.yml`, `module-release.yml`,
-`go-publish.yml` and `release-demo.yml` call it before SUSHI with the two
-variables below. The reusable `ci_java_validation.yml` takes them as the
+package cache first. `ci_build.yml` (the build `ig-publisher.yml` calls),
+`module-release.yml`, `go-publish.yml` and `release-demo.yml` call it before
+SUSHI with the two variables below. The reusable `ci_java_validation.yml` takes them as the
 inputs `ZTS_ACCEPTED_DOWNLOAD_CONDITIONS` and `ZTS_PACKAGES`, which `validation.yml`
 fills from the same variables.
 
@@ -244,7 +254,7 @@ step and there must not be one again.
 | **Built from the tag** | The job checks the released tag out into `release-src/` and builds only that. The workspace root stays on the workflow's own ref, so the publishing tooling (`scripts/gen-pages-index.mjs`, `scripts/self-check-substitute.sh`) is current even when re-rendering an old tag. |
 | **The render names its release** | The demo's `{{CALVER_VERSION}}` is substituted by `scripts/self-check-substitute.sh` with `SELF_CHECK_RELEASE_TAG` set, producing `2027.0.0-template.<tag without v>`. After the build the generated `ImplementationGuide` is read back and the job **fails** unless it carries exactly that value. |
 | **The links follow** | `gh-pages/index.html` is regenerated in the same commit as the demo it points at, so path, rendered content and link move together or not at all. |
-| **Same toolchain as every other build** | The pins are copied under the same names as `ig-publisher.yml` / `go-publish.yml` / `module-release.yml`, and `scripts/toolchain-pins.test.mjs` fails the build if they drift apart. |
+| **Same toolchain as every other build** | The pins are copied under the same names as `ci_build.yml` / `go-publish.yml` / `module-release.yml`, and `scripts/toolchain-pins.test.mjs` fails the build if they drift apart. |
 
 > **Why this exists.** The demo used to be copied by hand out of a
 > feature-branch preview built *before* Release Please bumped the version — the
@@ -285,8 +295,9 @@ that enumerates exactly two surfaces, and only when they exist in the
 Nothing else is listed: older demos and other branch previews stay deployed
 and reachable by URL, deliberately unlisted (the page says so in an HTML
 comment, next to its do-not-edit marker). `release-demo.yml` regenerates the
-index after publishing a demo, and `ig-publisher.yml` regenerates it after
-every branch-preview deploy (template repository only), so it heals itself.
+index after publishing a demo, and `ci_build.yml` (called by `ig-publisher.yml`)
+regenerates it after every branch-preview deploy (template repository only), so
+it heals itself.
 Dry-run it against any checkout of the `gh-pages` branch:
 
 ```bash

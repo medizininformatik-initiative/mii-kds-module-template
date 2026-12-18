@@ -35,8 +35,9 @@ function readIfPresent(relativePath) {
 }
 
 // A thin caller of the reusable build (ci_build.yml) carries no toolchain pins
-// of its own: the pins live in the reusable workflow at the caller's SHA.
-const CALLS_REUSABLE_BUILD = /uses:\s*\S*\/\.github\/workflows\/ci_build\.yml@/;
+// of its own: the pins live in the reusable workflow at the caller's SHA, or,
+// in the template, which calls it by local path, in ci_build.yml next to it.
+const CALLS_REUSABLE_BUILD = /^\s*uses:\s*\S*\/\.github\/workflows\/ci_build\.yml(@|\s|$)/m;
 
 /** The build workflows that exist here and pin the toolchain themselves —
  * a created module may drop one, or call the reusable build instead. */
