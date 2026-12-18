@@ -238,37 +238,41 @@ jobs:
         # such a tarball ("Refusing to load the package ... it has more than one
         # file named package/other/HEAD"), which stops every module that depends
         # on it, also transitively. The cleaned copy in the MII fhir-package-store
-        # (cache-store branch) is placed into the package cache, where the
-        # publisher loads it without the tarball check. The list is the variable
+        # is placed into the package cache, where the publisher loads it without
+        # the tarball check. It comes from package-tarballs/ on the store's main
+        # branch at a pinned commit: the cache-store branch is force-pushed on
+        # every change, so its commits cannot be pinned. The list is the variable
         # FHIR_PACKAGES_PREINSTALL (name#version, space-separated). Each entry and
         # its exit condition are recorded in docs/adr/0010; drop an entry once
         # its upstream fix is in use.
         shell: bash
         env:
           PACKAGES: ${{ vars.FHIR_PACKAGES_PREINSTALL || 'de.ihe-d.terminology#3.0.1' }}
-          STORE: https://github.com/medizininformatik-initiative/fhir-package-store.git
-          STORE_REF: cache-store
+          # fhir-package-store main @ 2026-12-17 (#17). Re-resolve by hand when a
+          # needed tarball is added there; the dependency check does not watch it.
+          STORE_TARBALLS: https://raw.githubusercontent.com/medizininformatik-initiative/fhir-package-store/949aef84dfd1081c2dcad9f7eb83ac671192a6d2/package-tarballs
         run: |
           set -euo pipefail
-          store="${RUNNER_TEMP}/fhir-package-store"
-          missing=()
           for spec in ${PACKAGES}; do
             if [[ ! "${spec}" =~ ^[A-Za-z0-9._-]+#[A-Za-z0-9._-]+$ ]]; then
               echo "::error::FHIR_PACKAGES_PREINSTALL entry '${spec}' is not name#version."; exit 1
             fi
-            [[ -f "${HOME}/.fhir/packages/${spec}/package/package.json" ]] || missing+=("${spec}")
-          done
-          if [[ ${#missing[@]} -eq 0 ]]; then exit 0; fi
-          patterns=()
-          for spec in "${missing[@]}"; do patterns+=("/packages/${spec}/"); done
-          git clone --quiet --depth 1 --filter=blob:none --sparse --branch "${STORE_REF}" "${STORE}" "${store}"
-          git -C "${store}" sparse-checkout set --no-cone "${patterns[@]}"
-          mkdir -p "${HOME}/.fhir/packages"
-          for spec in "${missing[@]}"; do
-            if [[ ! -f "${store}/packages/${spec}/package/package.json" ]]; then
-              echo "::error::${spec} is not in the fhir-package-store (${STORE_REF}); add it there or remove it from FHIR_PACKAGES_PREINSTALL."; exit 1
+            target="${HOME}/.fhir/packages/${spec}"
+            [[ -f "${target}/package/package.json" ]] && continue
+            name="${spec%%#*}"
+            version="${spec#*#}"
+            tarball="${RUNNER_TEMP}/${name}-${version}.tgz"
+            # The store names a repaired package <name>-<version>[-snapshots].tgz.
+            if ! curl -fsL --retry 3 -o "${tarball}" "${STORE_TARBALLS}/${name}-${version}.tgz" \
+              && ! curl -fsL --retry 3 -o "${tarball}" "${STORE_TARBALLS}/${name}-${version}-snapshots.tgz"; then
+              echo "::error::${spec} is not in the fhir-package-store at the pinned commit; add it there and raise the pin, or remove it from FHIR_PACKAGES_PREINSTALL."; exit 1
             fi
-            cp -R "${store}/packages/${spec}" "${HOME}/.fhir/packages/${spec}"
+            manifest="$(tar -xzOf "${tarball}" package/package.json | jq -r '.name + "#" + .version')"
+            if [[ "${manifest}" != "${spec}" ]]; then
+              echo "::error::The fhir-package-store tarball for ${spec} declares ${manifest}."; exit 1
+            fi
+            mkdir -p "${target}"
+            tar -xzf "${tarball}" -C "${target}"
             echo "Pre-installed ${spec} from the fhir-package-store."
           done
 
