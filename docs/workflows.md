@@ -71,12 +71,12 @@ Everything below **propagates** to a module (the bootstrap keeps it). This is ho
 
 | Workflow | Trigger | What it does | Output | Toggle (default) | Human-gated? |
 | --- | --- | --- | --- | --- | --- |
-| `ig-publisher.yml` | push to any branch except `gh-pages`/`fsh-generated`; `workflow_dispatch` | Builds the IG (SUSHI + IG Publisher) and deploys a preview. **On this template repo only**, the self-check build also demonstrates a version comparison at `comparison-demo/` in the preview, rendered with the FHIR validator's `-compare` (the publisher's own `version-comparison` needs a formal publication history at the canonical, which the scaffold never has): the last dev preview's package is relabelled `2027.0.0-draft.0` and compared to the build — on `dev` a self-comparison (what a no-changes report looks like), on a feature branch the real delta against `dev`. A created module enables `version-comparison` from its second formal publication. **On this template repo only**, every preview deploy also regenerates the `gh-pages` root index (`scripts/gen-pages-index.mjs`) | `gh-pages/branches/<branch>/` + PR comment + `qa.xml` job summary | `ENABLE_PREVIEW` (ON) · `ENABLE_QA_SUMMARY` (ON) · `ENABLE_VERSION_COMPARISON` (ON; `false` disables the whole feature — the publisher's `version-comparison` in every build workflow, including `release-demo.yml`, *and* the template repo's demo report) | no |
+| `ig-publisher.yml` | push to any branch except `gh-pages`/`fsh-generated`; `workflow_dispatch` | Builds the IG (SUSHI + IG Publisher) and deploys a preview. **On this template repo only**, the self-check build also demonstrates a version comparison at `comparison-demo/` in the preview, rendered with the FHIR validator's `-compare` (the publisher's own `version-comparison` needs a formal publication history at the canonical, which the scaffold never has): the last dev preview's package is relabelled `2027.0.0-draft.0` and compared to the build — on `dev` a self-comparison (what a no-changes report looks like), on a feature branch the real delta against `dev`. A created module enables `version-comparison` from its second formal publication. **On this template repo only**, every preview deploy also regenerates the `gh-pages` root index (`scripts/gen-pages-index.mjs`) | `gh-pages/branches/<branch>/` + PR comment + `qa.xml` job summary | `ENABLE_PREVIEW` (ON) · `ENABLE_QA_SUMMARY` (ON) · `ENABLE_SNAPSHOT_DEPENDENCIES` (ON) · `ENABLE_VERSION_COMPARISON` (ON; `false` disables the whole feature — the publisher's `version-comparison` in every build workflow, including `release-demo.yml`, *and* the template repo's demo report) | no |
 | `cleanup-gh-pages.yml` | schedule (Sun 00:00 UTC); `workflow_dispatch` (input `dry_run`: list stale previews without deleting) | Prunes previews of deleted branches; keeps root + version paths. Removes nothing while merged branches remain, so turn on "Automatically delete head branches" ([first-run setup](recipes/first-run-setup.md)) | pruned `gh-pages` | `ENABLE_PREVIEW` (ON) | no |
 | `validation.yml` | push to `dev`/`main`; any pull request; `workflow_dispatch` | Runs the **MII reusable validation** workflows | validation report | `ENABLE_VALIDATION` (ON) | no (skips on the template repo itself) |
 | `convention-check.yml` | push/PR to `dev`/`main`/`release/**`; `workflow_dispatch` (input `strict`: force release mode) | The **single** convention checker: metadata-contract patterns (hard on release branches) + the optional-page decision gate (M9, `docs/optional-pages.md`) + the language-model guard (`scripts/language-model-check.sh`) + the offline test suites (`scripts/*.test.mjs`, and on the template repo `scripts/*.template-test.mjs`); the advisory repo ↔ MII-wiki drift review is a manual review, not part of this workflow | check result | `ENABLE_CONVENTION_CHECK` (ON) | no |
-| `module-release.yml` | push of a CalVer tag `vYYYY.n.n`; `release: published` (the announcement); `workflow_dispatch` (dry run) | Builds, creates the GitHub Release, announces to the MII Zulip (topic *Releases*), hands off to `go-publish` | release | `ENABLE_MODULE_RELEASE` (ON) · `ENABLE_ZULIP_ANNOUNCE` (ON) | production publish is gated |
-| `go-publish.yml` | `workflow_dispatch` **only** | Production `-go-publish`; `publish:false` = full dry run by default | published IG | — | **always human-triggered** |
+| `module-release.yml` | push of a CalVer tag `vYYYY.n.n`; `release: published` (the announcement); `workflow_dispatch` (dry run) | Builds, creates the GitHub Release, announces to the MII Zulip (topic *Releases*), hands off to `go-publish` | release | `ENABLE_MODULE_RELEASE` (ON) · `ENABLE_ZULIP_ANNOUNCE` (ON) · `ENABLE_SNAPSHOT_DEPENDENCIES` (ON) | production publish is gated |
+| `go-publish.yml` | `workflow_dispatch` **only** | Production `-go-publish`; `publish:false` = full dry run by default | published IG | `ENABLE_SNAPSHOT_DEPENDENCIES` (ON) | **always human-triggered** |
 | `publish-simplifier.yml` | `workflow_dispatch` **only** | Publishes the `package.tgz` of a formal Pages publication to the Simplifier package registry, unchanged (for modules whose package goes to Simplifier, not through a registry feed) | Simplifier package | `SIMPLIFIER_USERNAME` / `SIMPLIFIER_PASSWORD` | **always human-triggered; registry versions are permanent** |
 | `dependency-check.yml` | schedule (Mon 06:00 UTC); `workflow_dispatch` | Version drift (IG Publisher, SUSHI, Jekyll, both templates, FHIR deps) → one tracking issue | `dependencies` issue | `ENABLE_DEPENDENCY_CHECK` (ON) | proposals only |
 | `security-scan.yml` | schedule (Mon 07:00 UTC); PR to `dev`; `workflow_dispatch` | OSV + Trivy (fs + dev-container image) | SARIF in Security tab | `ENABLE_SECURITY_SCAN` (ON) | no |
@@ -140,6 +140,7 @@ covers the *secrets* that enable the gated features.
 | … `.devcontainer/` in that sync | `ENABLE_DEVCONTAINER_SYNC` | ON |
 | Publisher version comparison | `ENABLE_VERSION_COMPARISON` | ON (no-op while `version-comparison` is commented out) |
 | Module release (CalVer) | `ENABLE_MODULE_RELEASE` | ON |
+| Snapshots for dependencies without them, before SUSHI in the preview, release and publication builds | `ENABLE_SNAPSHOT_DEPENDENCIES` | ON |
 | Release Please (template only) | `ENABLE_RELEASE_PLEASE` | ON |
 | Released Pages demo (template only) | `ENABLE_RELEASE_DEMO` | ON |
 | MII Zulip announcement | `ENABLE_ZULIP_ANNOUNCE` | ON |
@@ -202,6 +203,33 @@ Two plain variables (organisation or repository level) control it:
 No secret is involved, so this also works for pull requests from forks. The
 BfArM download conditions do not allow redistributing the package contents:
 **never upload or cache `~/.fhir/packages`** as a workflow artifact.
+
+### Dependencies without snapshots
+
+Some dependency packages ship their StructureDefinitions without a snapshot,
+for example `de.gematik.isik#6.0.0` (none of its 178). SUSHI cannot derive a
+profile from a parent without one and stops with *"… is missing a snapshot.
+Snapshot is required for import."*. Before SUSHI runs, `ig-publisher.yml`
+(and the reusable `ci_build.yml` a module's caller uses), `module-release.yml`
+and `go-publish.yml` therefore call
+[`Gefyra/fhir-pkg-tool`](https://github.com/Gefyra/fhir-pkg-tool): it installs
+the dependencies of `sushi-config.yaml` and writes the missing snapshots into
+the package cache. Packages that already carry snapshots stay unchanged. The
+reusable `ci_java_validation.yml` and `ci_dotnet_validation.yml` run the same
+tool at the same pin (input `SNAPSHOT_DEPENDENCIES`).
+
+The step runs after the ZTS and pre-install steps, so that their packages are
+already in the cache, and with `cache: 'false'`, because that cache holds ZTS
+packages. Setting `ENABLE_SNAPSHOT_DEPENDENCIES` to `false` skips it.
+
+Preview, validation and release thus build against the same snapshots, unless
+a module still loads the `fhir-package-store` cache through
+`package-cache-repository`: the tool leaves packages that carry snapshots
+unchanged, so such a preview keeps the store's hand-made ISiK snapshots, which
+differ from the generated ones. That input is no longer needed for snapshots;
+an ISiK module that drops it gets the same snapshots in every build. Before, a
+module whose dependencies lack snapshots validated green and failed only at
+the release tag or at publication (#40).
 
 ---
 
