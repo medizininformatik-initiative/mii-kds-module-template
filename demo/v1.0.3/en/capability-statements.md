@@ -1,0 +1,10 @@
+# Capability Statements - MII Implementation Guide Module Template v2027.0.0-template.1.0.3
+
+## Capability Statements
+
+### Capability Statements
+
+The CapabilityStatements of the **Module Template** module describe the expected server/client capabilities (supported resources and interactions).
+
+> [TODO: Link to your module's CapabilityStatement(s), or delete this page.]
+
