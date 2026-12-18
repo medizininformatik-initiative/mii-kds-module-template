@@ -222,12 +222,14 @@ The step runs after the ZTS and pre-install steps, so that their packages are
 already in the cache, and with `cache: 'false'`, because that cache holds ZTS
 packages. Setting `ENABLE_SNAPSHOT_DEPENDENCIES` to `false` skips it.
 
-Preview, validation and release thus build against the same snapshots.
-Before, a module whose dependencies lack snapshots validated green and failed
-only at the release tag or at publication (#40), and a preview that loaded the
-`fhir-package-store` cache through `package-cache-repository` built against
-hand-made snapshots that differ from the generated ones. That input is no
-longer needed for snapshots.
+Preview, validation and release thus build against the same snapshots, unless
+a module still loads the `fhir-package-store` cache through
+`package-cache-repository`: the tool leaves packages that carry snapshots
+unchanged, so such a preview keeps the store's hand-made ISiK snapshots, which
+differ from the generated ones. That input is no longer needed for snapshots;
+an ISiK module that drops it gets the same snapshots in every build. Before, a
+module whose dependencies lack snapshots validated green and failed only at
+the release tag or at publication (#40).
 
 ---
 

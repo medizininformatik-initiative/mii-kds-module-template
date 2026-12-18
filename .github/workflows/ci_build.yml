@@ -241,7 +241,9 @@ jobs:
       # dependencies of sushi-config.yaml and writes the missing snapshots into
       # the package cache; packages that carry snapshots are left as they are.
       # Same tool and pin as the validation and release workflows, so preview,
-      # validation and release build against the same snapshots (#40). It runs
+      # validation and release build against the same snapshots (#40), unless
+      # package-cache-repository loads packages that already carry snapshots:
+      # the tool leaves those unchanged. It runs
       # after the ZTS and pre-install steps, whose packages the registry cannot
       # serve. cache: 'false' — the package cache holds ZTS packages, which
       # must never be cached (docs/workflows.md § FHIR packages from the
