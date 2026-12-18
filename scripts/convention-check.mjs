@@ -8,19 +8,30 @@
 // drift findings (Section 2 of the check matrix) are a manual review; they are
 // never failed here.
 //
+// A second pass, `--artifacts`, applies the MII naming rules to the resources
+// SUSHI compiled (A1–A7 below). They used to be the Firely/Simplifier quality-
+// control rule set qc/custom.rules.yaml; ci_build.yml runs this pass after
+// SUSHI (docs/adr/0018).
+//
 // Usage:
 //   node scripts/convention-check.mjs [--release] [--root <dir>]
+//   node scripts/convention-check.mjs --artifacts [<dir>] [--release] [--root <dir>]
 //     --release   strict mode: an unresolved {{PLACEHOLDER}} is a FAILURE
 //                 (a module must not release with placeholders). The CI
 //                 workflow sets this automatically on release/** branches.
 //     --root      repository root to read (default: current directory).
+//     --artifacts run the artifact pass instead of the metadata contract, on
+//                 the compiled JSON resources in <dir> (default
+//                 fsh-generated/resources, relative to --root). The module's
+//                 canonical and version come from sushi-config.yaml.
 //
-// Exit code: 0 if no hard violation, 1 otherwise. Zero runtime dependencies
-// (Node >= 18). The pure logic lives in `evaluate()` so it can be unit-tested
-// (see convention-check.test.mjs) without touching the file system.
+// Exit code: 0 if no hard violation, 1 otherwise, 2 on a wrong argument. Zero
+// runtime dependencies (Node >= 18). The pure logic lives in `evaluate()` and
+// `evaluateArtifacts()` so it can be unit-tested (see convention-check.test.mjs)
+// without touching the file system.
 
-import { readFileSync, existsSync, appendFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync, existsSync, appendFileSync, readdirSync, statSync } from "node:fs";
+import { join, resolve, relative, basename } from "node:path";
 import { readSushiDependencies } from "./sushi-dependencies.mjs";
 
 // The machine-readable marker an OPTIONAL (0..1) page carries until the module
@@ -330,16 +341,278 @@ export function evaluate({ sushiConfig = null, igIni = null, packageJson = null,
   return { findings, ok };
 }
 
+// ── the artifact pass: MII naming rules on the compiled resources ─────────────
+//
+// Ported from the Firely/Simplifier quality-control rule set
+// qc/custom.rules.yaml, which the .NET validation job read until 2.0.0
+// (docs/adr/0018). Rule names are the old ones, so a module that knew them
+// finds them again. Three old rules are NOT ported, because the IG Publisher
+// and the HL7 validator already report them: valid-ids
+// (Resource_RES_ID_Malformed_*), valid-names (the R4 invariant sdf-0) and
+// no-snapshot (SUSHI writes no snapshot; the publisher regenerates one and
+// reports SNAPSHOT_EXISTING_PROBLEM).
+//
+// The checks after the prefix stop where the convention stops being derivable:
+// the id must carry the module slug (the last segment of the canonical, after
+// `modul-`), but `name` and `title` are only checked for the MII prefix. The
+// module part of a name cannot be derived from the configuration: the
+// Molecular Tumor Board module, canonical …/fhir/ext/modul-mtb, names its
+// profiles MII_PR_MTB_DE_….
+
+export const DEFAULT_ARTIFACTS_DIR = "fsh-generated/resources";
+
+// The conformance resource types the old rule set filtered on.
+export const CONFORMANCE_TYPES = [
+  "StructureDefinition", "ValueSet", "CodeSystem", "ConceptMap", "StructureMap",
+  "NamingSystem", "SearchParameter", "CapabilityStatement", "OperationDefinition",
+  "ImplementationGuide",
+];
+
+// The resource-type prefixes of the MII naming convention (meta wiki,
+// "Namenskonventionen für FHIR-Ressourcen in der MII").
+export const MII_PREFIXES = [
+  "PR", "EX", "LM", "VS", "CS", "CM", "SM", "NS", "SP", "CPS", "OD", "IG", "QST",
+  "OBSDEF", "MSR", "EXA", "PARAM",
+];
+
+// Files that are not FHIR resources; the old rule set excluded them by name.
+export const NON_RESOURCE_FILES = ["package.json", "fsh-index.json", "menu.xml"];
+
+// The scaffold's starter profile and its example use neutral names on purpose
+// (input/fsh/profiles/example-patient.fsh), so they cannot satisfy the naming
+// rules; the old rule set excluded them from the naming checks as well. A
+// module that keeps them gets no naming finding for them.
+export const STARTER_FILES = [
+  "StructureDefinition-example-patient.json",
+  "Patient-ExamplePatientInstance.json",
+];
+
+const ID_RULE = new RegExp(`^mii-(${MII_PREFIXES.join("|").toLowerCase()})-`);
+const NAME_RULE = new RegExp(`^MII_(${MII_PREFIXES.join("|")})_`);
+const TITLE_RULE = new RegExp(`^MII (${MII_PREFIXES.join("|")}) `);
+
+/** The module slug: the last path segment of the canonical, without `modul-`
+ * (…/fhir/modul-mikrobio → mikrobio, …/fhir/ext/modul-mtb → mtb). */
+export function moduleSlug(canonical) {
+  const last = String(canonical).replace(/\/+$/, "").split("/").pop() || "";
+  return last.replace(/^modul-/, "");
+}
+
+function escapeRegExp(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * @param {object} inputs
+ * @param {string|null} inputs.sushiConfig  raw sushi-config.yaml (or null)
+ * @param {Array<{file: string, resource?: object, error?: string}>|null} inputs.resources
+ *        the files read from the artifact directory (null = directory missing);
+ *        `file` is the path below that directory
+ * @param {boolean} inputs.release  strict mode (placeholders fail)
+ * @param {string}  inputs.dir      the directory as given, for the report
+ * @returns {{ findings: Array, ok: boolean }}
+ */
+export function evaluateArtifacts({ sushiConfig = null, resources = null, release = false, dir = DEFAULT_ARTIFACTS_DIR } = {}) {
+  const findings = [];
+  const add = (id, status, observed, message) =>
+    findings.push({ id, applies: "artifact", status, observed, message });
+  const done = () => ({ findings, ok: !findings.some((f) => f.status === "fail") });
+
+  if (resources === null) {
+    add("A0 resources", "fail", dir, `no directory ${dir} — run SUSHI first (sushi .)`);
+    return done();
+  }
+  const parsed = [];
+  for (const r of resources) {
+    if (r.error) add("A0 resources", "fail", r.file, `not valid JSON: ${r.error}`);
+    else parsed.push(r);
+  }
+  if (parsed.length === 0) {
+    if (findings.length === 0) add("A0 resources", "skip", dir, "no FHIR resources found");
+    return done();
+  }
+  add("A0 resources", "pass", `${parsed.length} resources in ${dir}`, "OK");
+
+  const ref = (r) => `${r.resource.resourceType}/${r.resource.id ?? "(no id)"}`;
+  const quoted = (v) => (v === undefined || v === null ? "missing" : `"${v}"`);
+  const conformance = parsed.filter((r) => CONFORMANCE_TYPES.includes(r.resource.resourceType));
+  const notStarter = (r) => !STARTER_FILES.includes(basename(r.file));
+
+  // One FAIL row per violation, or one PASS row for the rule.
+  const rule = (id, checked, violations, message) => {
+    if (violations.length) for (const v of violations) add(id, "fail", v, message);
+    else add(id, "pass", `${checked} checked`, "OK");
+  };
+  // A rule that needs a value from sushi-config.yaml: skipped without the
+  // file, parameterized (failed on a release branch) while it is a placeholder.
+  const withModuleValue = (id, key, value, run) => {
+    if (sushiConfig === null) add(id, "skip", null, "no sushi-config.yaml found");
+    else if (value === null || value === undefined || value === "") add(id, "fail", null, `${key} not found in sushi-config.yaml`);
+    else if (isPlaceholder(value)) {
+      if (release) add(id, "fail", `${key}: ${value}`, "unresolved placeholder on a release branch");
+      else add(id, "parameterized", `${key}: ${value}`, "parameterized (template) — the rule needs the module's value");
+    } else run(value);
+  };
+  const duplicates = (list, key) => {
+    const by = new Map();
+    for (const r of list) {
+      const v = r.resource[key];
+      if (typeof v !== "string") continue;
+      by.set(v, [...(by.get(v) || []), r]);
+    }
+    return [...by].filter(([, rs]) => rs.length > 1)
+      .map(([v, rs]) => `${key} "${v}": ${rs.map(ref).join(", ")}`);
+  };
+
+  // A1 unique-names — `name` is unique across the conformance resources.
+  rule("A1 unique-names", conformance.length, duplicates(conformance, "name"),
+    "two conformance resources share a name");
+
+  // A2 unique-canonicals — `url` is unique across the canonical resources
+  // (every resource with a top-level url).
+  const canonicalResources = parsed.filter((r) => typeof r.resource.url === "string");
+  rule("A2 unique-canonicals", canonicalResources.length, duplicates(canonicalResources, "url"),
+    "two resources share a canonical url");
+
+  const sushiValue = (key) => (sushiConfig === null ? null : readTopLevel(sushiConfig, key));
+
+  // A3 version-filled — every conformance resource carries the module version.
+  withModuleValue("A3 version-filled", "version", sushiValue("version"), (version) => {
+    rule("A3 version-filled", conformance.length,
+      conformance.filter((r) => r.resource.version !== version)
+        .map((r) => `${ref(r)}: version ${quoted(r.resource.version)}`),
+      `conformance resources carry the module version ${version} from sushi-config.yaml`);
+  });
+
+  const canonical = sushiValue("canonical");
+
+  // A4 naming-convention-id — every resource id, examples included, is
+  // mii-<prefix>-<module slug>….
+  withModuleValue("A4 naming-convention-id", "canonical", canonical, (c) => {
+    const slug = moduleSlug(c);
+    const re = new RegExp(`${ID_RULE.source}${escapeRegExp(slug)}`);
+    const checked = parsed.filter(notStarter);
+    rule("A4 naming-convention-id", checked.length,
+      checked.filter((r) => typeof r.resource.id !== "string" || !re.test(r.resource.id)).map(ref),
+      `the id must start with mii-<prefix>-${slug} (prefixes: ${MII_PREFIXES.join(", ").toLowerCase()})`);
+  });
+
+  // A5 naming-convention-name — a conformance resource's name starts with
+  // MII_<PREFIX>_. The module part after the prefix is not checked (see above).
+  const named = conformance.filter(notStarter);
+  rule("A5 naming-convention-name", named.length,
+    named.filter((r) => r.resource.name !== undefined && !NAME_RULE.test(String(r.resource.name)))
+      .map((r) => `${ref(r)}: name ${quoted(r.resource.name)}`),
+    `the name must start with MII_<PREFIX>_ (prefixes: ${MII_PREFIXES.join(", ")})`);
+
+  // A6 naming-convention-title — likewise MII <PREFIX> for the title. The
+  // ImplementationGuide is left to M4: its title is sushi-config.yaml's
+  // `title`, which the scaffold writes as "MII Implementation Guide <Module>".
+  const titled = named.filter((r) => r.resource.resourceType !== "ImplementationGuide");
+  rule("A6 naming-convention-title", titled.length,
+    titled.filter((r) => r.resource.title !== undefined && !TITLE_RULE.test(String(r.resource.title)))
+      .map((r) => `${ref(r)}: title ${quoted(r.resource.title)}`),
+    `the title must start with "MII <PREFIX> " (prefixes: ${MII_PREFIXES.join(", ")})`);
+
+  // A7 naming-convention-url — a conformance resource's url lies below the
+  // module canonical (whichever of /fhir/, /fhir/core/, /fhir/ext/ it uses).
+  withModuleValue("A7 naming-convention-url", "canonical", canonical, (c) => {
+    const base = c.replace(/\/+$/, "");
+    rule("A7 naming-convention-url", named.length,
+      named.filter((r) => r.resource.url !== undefined &&
+        !(String(r.resource.url) === base || String(r.resource.url).startsWith(`${base}/`)))
+        .map((r) => `${ref(r)}: url ${quoted(r.resource.url)}`),
+      `the url must lie below the module canonical ${base}`);
+  });
+
+  return done();
+}
+
+/** Read the JSON files below `dir` (recursively) for the artifact pass.
+ * Returns null when the directory does not exist. Files that are not FHIR
+ * resources (no resourceType, or one of NON_RESOURCE_FILES) are left out. */
+export function readArtifacts(dir) {
+  if (!existsSync(dir) || !statSync(dir).isDirectory()) return null;
+  const out = [];
+  const walk = (d) => {
+    for (const name of readdirSync(d).sort()) {
+      const path = join(d, name);
+      if (statSync(path).isDirectory()) { walk(path); continue; }
+      if (!name.endsWith(".json") || NON_RESOURCE_FILES.includes(name)) continue;
+      const file = relative(dir, path);
+      let data;
+      try { data = JSON.parse(readFileSync(path, "utf8")); }
+      catch (e) { out.push({ file, error: e.message }); continue; }
+      if (data && typeof data === "object" && typeof data.resourceType === "string") {
+        out.push({ file, resource: data });
+      }
+    }
+  };
+  walk(dir);
+  return out;
+}
+
 // ── CLI ───────────────────────────────────────────────────────────────────────
 
 function parseArgs(argv) {
-  const args = { release: false, root: process.cwd() };
+  const args = { release: false, root: process.cwd(), artifacts: null };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--release") args.release = true;
     else if (argv[i] === "--root") args.root = argv[++i];
+    else if (argv[i] === "--artifacts") {
+      const next = argv[i + 1];
+      args.artifacts = next !== undefined && !next.startsWith("--") ? argv[++i] : DEFAULT_ARTIFACTS_DIR;
+    }
     else { console.error(`Unknown argument: ${argv[i]}`); process.exit(2); }
   }
   return args;
+}
+
+/** The report both passes print: a title, the findings table, the result. */
+function renderReport(title, findings, ok, footer) {
+  const lines = [];
+  lines.push(`# ${title}`);
+  lines.push("");
+  lines.push("| Assertion | Applies | Status | Observed |");
+  lines.push("| --- | --- | --- | --- |");
+  const icon = { pass: "PASS", parameterized: "PARAM", fail: "FAIL", skip: "skip" };
+  for (const f of findings) {
+    const obs = f.observed === null || f.observed === undefined ? "" : String(f.observed).replace(/\|/g, "\\|");
+    lines.push(`| ${f.id} | ${f.applies} | ${icon[f.status] || f.status} | ${obs} |`);
+  }
+  lines.push("");
+  lines.push(ok ? "Result: PASS — no hard violation." : "Result: FAIL — hard violation(s) above.");
+  lines.push("");
+  lines.push(...footer);
+  return lines.join("\n");
+}
+
+function publish(report, findings, ok) {
+  console.log(report);
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    try { appendFileSync(process.env.GITHUB_STEP_SUMMARY, report + "\n"); } catch { /* summary is best-effort */ }
+  }
+  for (const f of findings) {
+    if (f.status === "fail") console.error(`::error::${f.id}: ${f.message} (observed: ${f.observed ?? "none"})`);
+  }
+  process.exit(ok ? 0 : 1);
+}
+
+function mainArtifacts(args) {
+  const sushiConfig = readIfExists(join(args.root, "sushi-config.yaml"));
+  const resources = readArtifacts(resolve(args.root, args.artifacts));
+  const { findings, ok } = evaluateArtifacts({
+    sushiConfig, resources, release: args.release, dir: args.artifacts,
+  });
+  const mode = args.release ? "release (strict)" : "development (placeholder-tolerant)";
+  const report = renderReport(`Convention check — MII naming rules on the compiled resources (${mode})`, findings, ok, [
+    "A1–A7 are the MII naming rules the Firely quality control checked until template 2.0.0 (qc/custom.rules.yaml). " +
+      `Not read: ${NON_RESOURCE_FILES.join(", ")}. Left out of the naming rules A4–A7: the scaffold starters ${STARTER_FILES.join(", ")}.`,
+    "",
+    "Not checked here, because the IG Publisher and the HL7 validator report them: resource id syntax " +
+      "(valid-ids), StructureDefinition name syntax (valid-names, sdf-0), snapshots in the source (no-snapshot).",
+  ]);
+  publish(report, findings, ok);
 }
 
 function readIfExists(path) {
@@ -458,6 +731,7 @@ function scanDuplicateHeadings(root) {
 
 function main() {
   const args = parseArgs(process.argv.slice(2));
+  if (args.artifacts !== null) return mainArtifacts(args);
   const sushiConfig = readIfExists(join(args.root, "sushi-config.yaml"));
   const igIni = readIfExists(join(args.root, "ig.ini"));
   const packageJsonRaw = readIfExists(join(args.root, "package", "package.json"));
@@ -474,30 +748,10 @@ function main() {
   });
 
   const mode = args.release ? "release (strict)" : "development (placeholder-tolerant)";
-  const lines = [];
-  lines.push(`# Convention check — module-metadata contract (${mode})`);
-  lines.push("");
-  lines.push("| Assertion | Applies | Status | Observed |");
-  lines.push("| --- | --- | --- | --- |");
-  const icon = { pass: "PASS", parameterized: "PARAM", fail: "FAIL", skip: "skip" };
-  for (const f of findings) {
-    const obs = f.observed === null || f.observed === undefined ? "" : String(f.observed).replace(/\|/g, "\\|");
-    lines.push(`| ${f.id} | ${f.applies} | ${icon[f.status] || f.status} | ${obs} |`);
-  }
-  lines.push("");
-  lines.push(ok ? "Result: PASS — no hard violation." : "Result: FAIL — hard violation(s) above.");
-  lines.push("");
-  lines.push("Advisory repo/wiki drift findings (Section 2 of the check matrix) are not evaluated here; they are reviewed by hand.");
-  const report = lines.join("\n");
-
-  console.log(report);
-  if (process.env.GITHUB_STEP_SUMMARY) {
-    try { appendFileSync(process.env.GITHUB_STEP_SUMMARY, report + "\n"); } catch { /* summary is best-effort */ }
-  }
-  for (const f of findings) {
-    if (f.status === "fail") console.error(`::error::${f.id}: ${f.message} (observed: ${f.observed ?? "none"})`);
-  }
-  process.exit(ok ? 0 : 1);
+  const report = renderReport(`Convention check — module-metadata contract (${mode})`, findings, ok, [
+    "Advisory repo/wiki drift findings (Section 2 of the check matrix) are not evaluated here; they are reviewed by hand.",
+  ]);
+  publish(report, findings, ok);
 }
 
 // Run as CLI only when invoked directly (not when imported by the test).
