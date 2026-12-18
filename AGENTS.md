@@ -22,6 +22,7 @@ sushi .                                        # compile FSH; then run the IG Pu
 node --test scripts/*.test.mjs                 # unit tests of the maintenance scripts
 node --test scripts/convention-check.test.mjs  # one test file
 node scripts/convention-check.mjs              # the single convention checker (placeholder-aware)
+node scripts/convention-check.mjs --artifacts  # its MII naming rules on fsh-generated/resources (after sushi .)
 bash scripts/language-model-check.sh           # prose must say: English default, German translation
 bash scripts/sync-ig-template.sh --check       # fails on drift of the vendored ig-template/ mirror
 ```

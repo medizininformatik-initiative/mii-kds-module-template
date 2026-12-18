@@ -34,7 +34,7 @@ this template.
 4. **Fill in your module's values** — start in `sushi-config.yaml`, whose header
    lists all 19 placeholders and the files each one occurs in, then work through
    `ig.ini`, `publication-request.json`, `.github/workflows/go-publish.yml`,
-   `qc/custom.rules.yaml`, `tests/`, the pages and the FSH sources. **Also rename the three
+   `tests/`, the pages and the FSH sources. **Also rename the three
    placeholder-NAMED files** to your IG's id — the IG-level catalogue
    `input/translations/de/ImplementationGuide-mii-ig-{{MODULE_SLUG}}.po` (the
    publisher ignores it silently if it does not match) and the
@@ -67,7 +67,7 @@ Unfamiliar terms are in the [glossary](docs/glossary.md).
 | `input/pagecontent/` | The narrative pages — English, the IG's default language |
 | `input/translations/de/` | German translations of pages, menu and resources |
 | `input/includes/menu.xml` | The navigation menu (one file per language) |
-| `qc/custom.rules.yaml`, `advisor.json` | What the MII reusable validation reads: naming-convention rules and tolerated validator messages |
+| `advisor.json` | What the MII reusable validation reads: tolerated HL7 Java validator messages |
 | `ig-template/` | The MII IG template, mirrored automatically as the offline/reproducibility fallback (builds default to the template repository URL in `ig.ini`) — don't edit |
 | `docs/` | Guides and step-by-step recipes |
 | `tests/` | FHIR validation test cases the build runs — see [tests/README.md](tests/README.md) |

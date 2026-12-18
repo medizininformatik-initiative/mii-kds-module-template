@@ -1,6 +1,6 @@
 # 0012. fsh-generated is committed only where Simplifier builds the package
 
-- Status: Accepted (transitional)
+- Status: Superseded by [0018](0018-validation-without-simplifier.md)
 - Date: 2026-11-27
 
 ## Context

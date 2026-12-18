@@ -73,7 +73,7 @@ scaffold gives you the place and a prompt) · ➖ not applicable.
 | Avoids constraining `max` / does not block legacy data | 📝 | The example constrains no `max`; follow that when profiling |
 | Does not force `meta.profile`, never forbids extra values | ✅ | Not constrained anywhere in the scaffold |
 | Uses appropriate artifact types beyond profiles | ✅ | Page slots + `input/fsh/` subfolders exist for CapabilityStatements, ValueSets, CodeSystems, Logical Models, Parameters |
-| Follows the MII naming conventions | ✅ / 📝 | Enforced by `convention-check.yml` (packageId/id/name/title/canonical/CalVer); artifact names follow `MII_PR_<Module>_<Name>` per `input/fsh/README.md` |
+| Follows the MII naming conventions | ✅ / 📝 | Enforced by `convention-check.yml` (packageId/id/name/title/canonical/CalVer) and, for the compiled artifacts, by the IG build (`convention-check.mjs --artifacts`: id, name and title prefixes, url below the canonical, module version); artifact names follow `MII_PR_<Module>_<Name>` per `input/fsh/README.md` |
 
 ## 5. Terminology (S1, S8)
 

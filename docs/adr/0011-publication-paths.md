@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-27
+- Last amended: 2026-12-18
 
 ## Context
 
@@ -25,3 +26,7 @@ Modules publish in three ways: (1) IG Publisher package through a feed registere
 ## Revisit when
 
 TF KDS / NUM-DIZ decide on registration and the feed model.
+
+## Amendments
+
+- 2026-12-18: From template 2.0.0 the pipeline supports paths 1 and 3 only: CI no longer commits `fsh-generated/`, which the Bake (path 2) needs ([0018](0018-validation-without-simplifier.md)). A Bake module commits `fsh-generated/` itself or stays on template 1.x until it moves.

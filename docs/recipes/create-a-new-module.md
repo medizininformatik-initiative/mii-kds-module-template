@@ -58,7 +58,7 @@
    all **19** placeholders (15 active, 4 optional) and the files each occurs in.
    Update `ig.ini`'s `ig =` line to match your `id`, then
    `publication-request.json`, `.github/workflows/go-publish.yml`,
-   `qc/custom.rules.yaml`, `tests/`, the pages and the FSH sources.
+   `tests/`, the pages and the FSH sources.
 4. **Rename the three placeholder-NAMED files.** Three file names carry a
    placeholder, and substituting the contents is not enough:
 
@@ -87,7 +87,7 @@
    ```sh
    # contents
    grep -rnE --exclude=README.md '\{\{[A-Z0-9_]+\}\}' \
-     sushi-config.yaml ig.ini publication-request.json qc input tests \
+     sushi-config.yaml ig.ini publication-request.json input tests \
      .github/workflows/go-publish.yml \
    | grep -vE '\.(yaml|yml|ini|fsh):[0-9]+:[[:space:]]*(#|//|;)'
 
@@ -101,8 +101,8 @@
    the whole tree. The second `grep` drops comment lines, because inside this
    scope the `README.md` files and the comments that merely *name* a placeholder
    — the `sushi-config.yaml` header (your reference list, leave it intact),
-   `ig.ini`'s `;` notes, `qc/custom.rules.yaml`, `go-publish.yml` and the FSH
-   ruleset notes — are documentation, not values. They stay. The digit in
+   `ig.ini`'s `;` notes, `go-publish.yml` and the FSH ruleset notes — are
+   documentation, not values. They stay. The digit in
    `[A-Z0-9_]` matters: without it `{{SPECIAL_URL_1}}` is invisible to the sweep.
 6. **Template reference.** Leave `ig.ini`'s `template =` line at its default —
    the template repository URL, which the publisher fetches at build time;

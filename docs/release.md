@@ -92,7 +92,7 @@ tools sort them chronologically:
 > reusable validation workflow, which runs on every PR. **Known gap:** its
 > Java job reads a repo-root `package.json` this scaffold does not ship, so on
 > a created module that job currently fails until the `package.json` decision
-> in [issue #141](../../../issues/141) is made; the .NET QC job is unaffected.
+> in [issue #141](../../../issues/141) is made.
 
 ---
 
@@ -208,8 +208,11 @@ git push origin release/v2026.0.1
 
 Open a PR from `release/v2026.0.1` into `dev` (then promote `dev` → `main` per
 `CONTRIBUTING.md`). The **reusable FHIR validation workflow** (`validation.yml`) runs on the
-PR and is the authoritative error gate (the wiki's `DOTNET_FHIR_VALIDATION` /
-`JAVA_FHIR_VALIDATION`). Wait for it to pass before merging.
+PR and is the authoritative error gate (the wiki's `JAVA_FHIR_VALIDATION`; the
+wiki's `DOTNET_FHIR_VALIDATION` has no counterpart since template 2.0.0 — the
+MII naming rules it covered are checked by the IG build, see
+[workflows.md](workflows.md)). Wait for it and the IG build to pass before
+merging.
 
 > **Why validate before tagging:** the tag is the point of no return — it drives
 > release creation. Catch FHIR errors on the PR, not after the tag is public.

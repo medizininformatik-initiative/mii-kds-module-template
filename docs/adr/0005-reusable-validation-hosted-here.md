@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-02
+- Last amended: 2026-12-18
 
 ## Context
 
@@ -26,3 +27,7 @@
 ## Revisit when
 
 All modules call the template copy (then delete the meta originals), and later all modules use thin callers (then rename the secrets).
+
+## Amendments
+
+- 2026-12-18: Template 2.0.0 removes `ci_dotnet_validation.yml` ([0018](0018-validation-without-simplifier.md)); `ci_java_validation.yml` is the one reusable validation workflow hosted here. Its MII naming rules run in `scripts/convention-check.mjs --artifacts`, called by `ci_build.yml`.
