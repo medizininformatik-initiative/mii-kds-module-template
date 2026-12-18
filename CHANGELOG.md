@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.0.3](https://github.com/medizininformatik-initiative/mii-kds-module-template/compare/v1.0.2...v1.0.3) (2026-12-18)
+
+
+### Bug Fixes
+
+* **ci:** all builds generate missing dependency snapshots before SUSHI ([#140](https://github.com/medizininformatik-initiative/mii-kds-module-template/issues/140)) ([775e5ca](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/775e5ca5fe87cbe0e303134f3df8888c8943c3b1))
+* **ci:** validation-outcome-markdown-renderer 1.5.1 ([#141](https://github.com/medizininformatik-initiative/mii-kds-module-template/issues/141)) ([3bb808f](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/3bb808f46b9e79735f252c52e9b34384b7ffa215))
+
+
+### Toolchain and maintenance
+
+* back-merge main into dev after release 1.0.2 ([176da80](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/176da8042a54718cea49913c8ddae365325c5f16))
+* **release:** dev → main (1.0.3) ([04378ba](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/04378bab0899dde545545abf8b8e1dbb2f9fe9ad))
+* sync vendored IG template with ig-template-mii-kds@9d7929f ([#121](https://github.com/medizininformatik-initiative/mii-kds-module-template/issues/121)) ([68e4f4a](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/68e4f4a0cb7b7548f838d5f5cee5baf7f299463e))
+
+
+### Documentation
+
+* **adr:** 0007, 0010 and 0013 follow the snapshot step and the ZTS packages ([#143](https://github.com/medizininformatik-initiative/mii-kds-module-template/issues/143)) ([8014fdf](https://github.com/medizininformatik-initiative/mii-kds-module-template/commit/8014fdf8e0d3cf9fa1bfde994778debb055cb6fe))
+
 ## [1.0.2](https://github.com/medizininformatik-initiative/mii-kds-module-template/compare/v1.0.1...v1.0.2) (2026-12-17)
 
 
